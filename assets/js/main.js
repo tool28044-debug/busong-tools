@@ -34,22 +34,106 @@
       }
     });
     document.addEventListener("click", function (e) {
-      if (
-        header.classList.contains("nav-open") &&
-        !header.contains(e.target)
-      ) {
+      if (header.classList.contains("nav-open") && !header.contains(e.target)) {
         setNavOpen(false);
       }
     });
   }
 
-  /* ---------- 2. 제품 갤러리 필터 ---------- */
-  var filterButtons = Array.prototype.slice.call(
-    document.querySelectorAll(".filter")
-  );
-  var galleryItems = Array.prototype.slice.call(
-    document.querySelectorAll(".gallery-item")
-  );
+  /* ---------- 2. 히어로 슬라이더 ---------- */
+  var hero = document.getElementById("hero");
+  var slides = hero ? Array.prototype.slice.call(hero.querySelectorAll(".hero-slide")) : [];
+  var dots = hero ? Array.prototype.slice.call(hero.querySelectorAll(".hero-dot")) : [];
+  var prevArrow = hero ? hero.querySelector(".hero-arrow.prev") : null;
+  var nextArrow = hero ? hero.querySelector(".hero-arrow.next") : null;
+  var currentSlide = 0;
+  var slideTimer = null;
+  var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var SLIDE_MS = 6500;
+
+  function showSlide(index) {
+    if (!slides.length) return;
+    currentSlide = ((index % slides.length) + slides.length) % slides.length;
+    slides.forEach(function (slide, i) {
+      var active = i === currentSlide;
+      slide.classList.toggle("is-active", active);
+      slide.setAttribute("aria-hidden", active ? "false" : "true");
+    });
+    dots.forEach(function (dot, i) {
+      var active = i === currentSlide;
+      dot.classList.toggle("is-active", active);
+      dot.setAttribute("aria-selected", active ? "true" : "false");
+    });
+  }
+
+  function stopAuto() {
+    if (slideTimer) {
+      clearInterval(slideTimer);
+      slideTimer = null;
+    }
+  }
+
+  function startAuto() {
+    if (reduceMotion || slides.length < 2) return;
+    stopAuto();
+    slideTimer = setInterval(function () {
+      showSlide(currentSlide + 1);
+    }, SLIDE_MS);
+  }
+
+  dots.forEach(function (dot, i) {
+    dot.addEventListener("click", function () {
+      showSlide(i);
+      startAuto();
+    });
+  });
+  if (nextArrow) {
+    nextArrow.addEventListener("click", function () {
+      showSlide(currentSlide + 1);
+      startAuto();
+    });
+  }
+  if (prevArrow) {
+    prevArrow.addEventListener("click", function () {
+      showSlide(currentSlide - 1);
+      startAuto();
+    });
+  }
+  if (hero) {
+    hero.addEventListener("mouseenter", stopAuto);
+    hero.addEventListener("mouseleave", startAuto);
+    hero.addEventListener("focusin", stopAuto);
+    hero.addEventListener("focusout", startAuto);
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) stopAuto();
+      else startAuto();
+    });
+    var touchStartX = null;
+    hero.addEventListener(
+      "touchstart",
+      function (e) {
+        if (e.touches && e.touches.length === 1) touchStartX = e.touches[0].clientX;
+      },
+      { passive: true }
+    );
+    hero.addEventListener(
+      "touchend",
+      function (e) {
+        if (touchStartX === null) return;
+        var dx = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(dx) > 45) showSlide(currentSlide + (dx < 0 ? 1 : -1));
+        touchStartX = null;
+        startAuto();
+      },
+      { passive: true }
+    );
+  }
+  showSlide(0);
+  startAuto();
+
+  /* ---------- 3. 제품 갤러리 필터 ---------- */
+  var filterButtons = Array.prototype.slice.call(document.querySelectorAll(".filter"));
+  var galleryItems = Array.prototype.slice.call(document.querySelectorAll(".gallery-item"));
   var filterStatus = document.getElementById("filter-status");
   var filterLabels = {
     all: "전체",
@@ -57,7 +141,7 @@
     power: "전동공구",
     air: "공기압축기·발전기",
     saw: "절단기·원예",
-    tools: "공구·안전용품",
+    tools: "공구·안전용품"
   };
   var visibleItems = galleryItems.slice();
 
@@ -74,8 +158,7 @@
     });
     if (filterStatus) {
       var label = filterLabels[filter] || filter;
-      filterStatus.textContent =
-        label + " " + visibleItems.length + "장을 보고 있습니다.";
+      filterStatus.textContent = label + " " + visibleItems.length + "장을 보고 있습니다.";
     }
   }
 
@@ -85,7 +168,14 @@
     });
   });
 
-  /* ---------- 3. 사진 크게 보기 ---------- */
+  // 대시보드 타일에서 분류 필터를 걸고 갤러리로 이동
+  Array.prototype.slice.call(document.querySelectorAll("[data-set-filter]")).forEach(function (link) {
+    link.addEventListener("click", function () {
+      applyFilter(link.getAttribute("data-set-filter"));
+    });
+  });
+
+  /* ---------- 4. 사진 크게 보기 ---------- */
   var dialog = document.getElementById("lightbox");
   var dlgImg = document.getElementById("lightbox-img");
   var dlgCaption = document.getElementById("lightbox-caption");
@@ -108,8 +198,7 @@
     dlgImg.src = full;
     dlgImg.alt = alt;
     dlgCaption.textContent = caption;
-    dlgCounter.textContent =
-      currentIndex + 1 + " / " + visibleItems.length;
+    dlgCounter.textContent = currentIndex + 1 + " / " + visibleItems.length;
     var multiple = visibleItems.length > 1;
     dlgPrev.disabled = !multiple;
     dlgNext.disabled = !multiple;
@@ -123,7 +212,6 @@
       renderLightbox();
       if (!dialog.open) dialog.showModal();
     } else {
-      // 아주 오래된 브라우저: 새 창으로 원본 열기
       var url = item.getAttribute("data-full");
       if (url) window.open(url, "_blank", "noopener");
     }
@@ -158,13 +246,72 @@
         renderLightbox();
       }
     });
-    // 바깥(어두운 배경)을 누르면 닫기
     dialog.addEventListener("click", function (e) {
       if (e.target === dialog) dialog.close();
     });
   }
 
-  /* ---------- 4. 바닥글 연도 ---------- */
+  /* ---------- 5. 임대 품목 검색 ---------- */
+  var rentalInput = document.getElementById("rental-search");
+  var rentalClear = document.getElementById("rental-clear");
+  var rentalStatus = document.getElementById("rental-status");
+  var rentalEmpty = document.getElementById("rental-empty");
+  var rentalCards = Array.prototype.slice.call(document.querySelectorAll(".rental-card"));
+  var rentalTags = Array.prototype.slice.call(document.querySelectorAll(".rental-tags li"));
+
+  function normalizeText(text) {
+    return String(text || "")
+      .toLowerCase()
+      .replace(/\s+/g, "");
+  }
+
+  function applyRentalSearch() {
+    if (!rentalInput || !rentalCards.length) return;
+    var query = rentalInput.value.trim();
+    var nq = normalizeText(query);
+    var shown = 0;
+
+    rentalCards.forEach(function (card) {
+      var tags = Array.prototype.slice.call(card.querySelectorAll(".rental-tags li"));
+      var cardVisible = 0;
+      tags.forEach(function (li) {
+        var hit = !nq || normalizeText(li.textContent).indexOf(nq) !== -1;
+        li.hidden = !hit;
+        li.classList.toggle("is-match", !!nq && hit);
+        if (hit) {
+          cardVisible += 1;
+          shown += 1;
+        }
+      });
+      card.hidden = cardVisible === 0;
+    });
+
+    if (rentalClear) rentalClear.hidden = !query;
+    if (rentalEmpty) rentalEmpty.hidden = shown !== 0;
+    if (rentalStatus) {
+      rentalStatus.textContent = query
+        ? "‘" + query + "’ 검색 결과 " + shown + "종을 보고 있습니다."
+        : "전체 " + shown + "종을 보고 있습니다.";
+    }
+  }
+
+  if (rentalInput) {
+    rentalInput.addEventListener("input", applyRentalSearch);
+    rentalInput.addEventListener("search", applyRentalSearch);
+    // 초기 상태(전체 31종) 표시
+    if (rentalStatus) {
+      rentalStatus.textContent = "전체 " + rentalTags.length + "종을 보고 있습니다.";
+    }
+  }
+  if (rentalClear && rentalInput) {
+    rentalClear.addEventListener("click", function () {
+      rentalInput.value = "";
+      applyRentalSearch();
+      rentalInput.focus();
+    });
+  }
+
+  /* ---------- 6. 바닥글 연도 ---------- */
   var yearEl = document.getElementById("year");
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 })();
