@@ -548,7 +548,7 @@ a.util-item:hover {
   height: 100%;
   object-fit: cover;
   object-position: center 35%;
-  filter: grayscale(0.4) brightness(0.82);
+  filter: grayscale(0.55) brightness(0.55);
 }
 .hero-shade {
   position: absolute;
