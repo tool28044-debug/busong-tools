@@ -262,7 +262,7 @@
   function normalizeText(text) {
     return String(text || "")
       .toLowerCase()
-      .replace(/\s+/g, "");
+      .replace(/[\s()·._\-/]/g, "");
   }
 
   function applyRentalSearch() {
@@ -275,7 +275,8 @@
       var tags = Array.prototype.slice.call(card.querySelectorAll(".rental-tags li"));
       var cardVisible = 0;
       tags.forEach(function (li) {
-        var hit = !nq || normalizeText(li.textContent).indexOf(nq) !== -1;
+        var haystack = normalizeText(li.textContent + " " + (li.getAttribute("data-alias") || ""));
+        var hit = !nq || haystack.indexOf(nq) !== -1;
         li.hidden = !hit;
         li.classList.toggle("is-match", !!nq && hit);
         if (hit) {
@@ -298,7 +299,7 @@
   if (rentalInput) {
     rentalInput.addEventListener("input", applyRentalSearch);
     rentalInput.addEventListener("search", applyRentalSearch);
-    // 초기 상태(전체 31종) 표시
+    // 초기 상태(전체 품목 수) 표시
     if (rentalStatus) {
       rentalStatus.textContent = "전체 " + rentalTags.length + "종을 보고 있습니다.";
     }
