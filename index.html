@@ -15,7 +15,7 @@
 <meta property="og:image" content="assets/img/og-image.jpg" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
-<link rel="stylesheet" href="assets/css/style.css?v=20261230b" />
+<link rel="stylesheet" href="assets/css/style.css?v=20261230c" />
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -200,8 +200,8 @@
         <div class="dash-card">
           <div class="dash-card-head">
             <div>
-              <h2 class="dash-title">취급품목 <span class="slash">/</span> 임대품목</h2>
-              <p class="dash-sub">전동·충전공구 · 용접기·토치 · 공구 임대 61종 · 공식 A/S</p>
+              <h2 class="dash-title">대표 용접기 <span class="slash">/</span> 절단기</h2>
+              <p class="dash-sub">프로테크 공식 제품 4종 · 사진을 누르면 제원이 열립니다</p>
             </div>
             <a class="dash-more" href="#products">전체 보기
               <svg class="icon icon-sm" aria-hidden="true"><use href="#i-right"/></svg>
@@ -210,32 +210,32 @@
 
           <ul class="cat-tiles">
             <li>
-              <a class="cat-tile" href="#products" data-set-filter="power">
-                <span class="cat-thumb"><img src="assets/img/gallery/09-cordless-impact-driver.webp" width="800" height="800" alt="" loading="lazy" decoding="async" /></span>
-                <strong>전동·충전공구</strong>
-                <span class="cat-desc">밀워키 · 마끼다 정품</span>
-              </a>
+              <button type="button" class="cat-tile" data-protech="migwel" aria-haspopup="dialog" aria-controls="protech-modal">
+                <span class="cat-thumb"><img src="assets/img/protech-migwel.png" width="204" height="194" alt="프로테크 MIGWEL SERIES MAG/CO2 용접기 공식 제품 사진" loading="lazy" decoding="async" /></span>
+                <strong>MIGWEL SERIES</strong>
+                <span class="cat-desc">MAG/CO2 용접기 · 제원 보기</span>
+              </button>
             </li>
             <li>
-              <a class="cat-tile" href="#welding">
-                <span class="cat-thumb"><img src="assets/img/gallery/01-welder-inverter-dc.webp" width="500" height="500" alt="" loading="lazy" decoding="async" /></span>
-                <strong>용접기·토치</strong>
-                <span class="cat-desc">알곤 · 프라즈마 · CO2</span>
-              </a>
+              <button type="button" class="cat-tile" data-protech="micro-352d" aria-haspopup="dialog" aria-controls="protech-modal">
+                <span class="cat-thumb"><img src="assets/img/protech-micro-352d.png" width="204" height="194" alt="프로테크 MICRO-352D DCTIG 용접기 공식 제품 사진" loading="lazy" decoding="async" /></span>
+                <strong>MICRO-352D</strong>
+                <span class="cat-desc">DCTIG 용접기 · 제원 보기</span>
+              </button>
             </li>
             <li>
-              <a class="cat-tile" href="#rental">
-                <span class="cat-thumb"><img src="assets/img/gallery/14-generator-a.webp" width="500" height="500" alt="" loading="lazy" decoding="async" /></span>
-                <strong>공구 임대 61종</strong>
-                <span class="cat-desc">현장 · 천공 · 충전 · 용접</span>
-              </a>
+              <button type="button" class="cat-tile" data-protech="air-free-815" aria-haspopup="dialog" aria-controls="protech-modal">
+                <span class="cat-thumb"><img src="assets/img/protech-air-free-815.png" width="204" height="194" alt="프로테크 AIR FREE 815 콤프레샤 내장형 프라즈마 절단기 공식 제품 사진" loading="lazy" decoding="async" /></span>
+                <strong>AIR FREE 815</strong>
+                <span class="cat-desc">콤프레샤 내장형 · 제원 보기</span>
+              </button>
             </li>
             <li>
-              <a class="cat-tile" href="#brands">
-                <span class="cat-thumb"><img src="assets/img/gallery/22-drill-bit-set.webp" width="500" height="500" alt="" loading="lazy" decoding="async" /></span>
-                <strong>공식 A/S·부품</strong>
-                <span class="cat-desc">전국 택배 접수</span>
-              </a>
+              <button type="button" class="cat-tile" data-protech="triple-series" aria-haspopup="dialog" aria-controls="protech-modal">
+                <span class="cat-thumb"><img src="assets/img/protech-triple-series.png" width="204" height="195" alt="프로테크 TRIPLE 일체형 SERIES AC/DC TIG 용접기 공식 제품 사진" loading="lazy" decoding="async" /></span>
+                <strong>TRIPLE 일체형 SERIES</strong>
+                <span class="cat-desc">AC/DC TIG · 제원 보기</span>
+              </button>
             </li>
           </ul>
         </div>
@@ -846,6 +846,19 @@
   </a>
 </div>
 
+<!-- 프로테크 제품 제원 팝업 -->
+<dialog class="spec-modal" id="protech-modal" aria-labelledby="protech-modal-title">
+  <div class="spec-modal-inner">
+    <div class="spec-modal-head">
+      <h2 class="spec-modal-title" id="protech-modal-title">제품 제원</h2>
+      <button type="button" class="spec-modal-close" id="protech-modal-close" aria-label="제원 팝업 닫기">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <div class="spec-modal-body" id="protech-modal-body"></div>
+  </div>
+</dialog>
+
 <!-- 제품 사진 크게 보기 -->
 <dialog class="lightbox" id="lightbox" aria-label="제품 사진 크게 보기">
   <div class="lightbox-inner">
@@ -870,6 +883,6 @@
   </div>
 </dialog>
 
-<script src="assets/js/main.js?v=20261230b" defer></script>
+<script src="assets/js/main.js?v=20261230c" defer></script>
 </body>
 </html>

@@ -828,17 +828,30 @@ a.util-item:hover {
   align-items: center;
   text-align: center;
   gap: 2px;
+  width: 100%;
   padding: 8px 8px 14px;
   min-height: 44px;
   border: 1px solid transparent;
   border-radius: var(--radius);
+  background: transparent;
+  font: inherit;
   text-decoration: none;
   color: var(--ink);
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 .cat-tile:hover {
   border-color: #cfe0ee;
   background: #f7fbfe;
+}
+.cat-tile:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.cat-tile:active {
+  background: #eef6fc;
 }
 .cat-thumb {
   display: flex;
@@ -2135,6 +2148,288 @@ a.util-item:hover {
   }
   body {
     padding-bottom: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   프로테크 제품 제원 팝업 (dialog)
+   -------------------------------------------------------------------------- */
+html.modal-open,
+html.modal-open body {
+  overflow: hidden;
+}
+.spec-modal {
+  width: min(96vw, 760px);
+  max-width: none;
+  max-height: 92vh;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: #ffffff;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+  color: var(--ink);
+  overflow: hidden;
+}
+.spec-modal::backdrop {
+  background: rgba(6, 12, 22, 0.72);
+}
+.spec-modal-inner {
+  display: flex;
+  flex-direction: column;
+  max-height: 92vh;
+}
+.spec-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: none;
+  padding: 12px 12px 10px 20px;
+  border-bottom: 1px solid var(--line);
+  background: #ffffff;
+}
+.spec-modal-title {
+  min-width: 0;
+  font-size: clamp(1.12rem, 2.4vw, 1.35rem);
+  font-weight: 900;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: #14364f;
+}
+.spec-modal-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.spec-modal-close:hover,
+.spec-modal-close:focus-visible {
+  background: var(--light);
+}
+.spec-modal-body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 20px 20px calc(24px + env(safe-area-inset-bottom));
+}
+.pm-top {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+.pm-media {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #ffffff;
+}
+.pm-media img {
+  width: 100%;
+  max-width: 204px;
+  height: auto;
+  object-fit: contain;
+}
+.pm-media figcaption {
+  margin-top: 6px;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--ink-3);
+}
+.pm-info {
+  min-width: 0;
+}
+.pm-cat {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: var(--light);
+  color: var(--blue-dark);
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.5;
+}
+.pm-lead {
+  margin-top: 8px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.pm-price {
+  margin-top: 12px;
+}
+.pm-call {
+  width: 100%;
+  margin-top: 10px;
+}
+.pm-block {
+  min-width: 0;
+}
+.pm-section-title {
+  margin: 22px 0 10px;
+  font-size: 1.06rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #14364f;
+}
+.pm-features .welder-points {
+  margin-top: 0;
+  gap: 6px;
+}
+.pm-features .welder-points li {
+  font-size: 0.93rem;
+}
+.pm-table-wrap {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+.pm-table-wrap:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.pm-table {
+  min-width: 100%;
+}
+.pm-table.is-multi {
+  min-width: 620px;
+}
+.pm-table thead th {
+  background: #eaf2f9;
+  color: #14364f;
+  font-weight: 800;
+  text-align: center;
+  font-size: 0.9rem;
+  border-bottom: 1px solid #d5e1ec;
+  white-space: nowrap;
+}
+.pm-table thead th:first-child {
+  text-align: left;
+}
+.pm-table th[scope="row"] {
+  width: 34%;
+  min-width: 132px;
+  background: #f4f8fb;
+  color: #2c4a63;
+  font-weight: 700;
+}
+.pm-row-label {
+  display: block;
+}
+.pm-row-label em {
+  font-style: normal;
+  font-weight: 800;
+  color: var(--blue-dark);
+}
+.pm-row-en {
+  display: block;
+  margin-top: 1px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+.pm-table td.pm-unit {
+  width: 60px;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--ink-3);
+  font-weight: 600;
+}
+.pm-table td.pm-val {
+  text-align: center;
+  white-space: normal;
+  font-weight: 700;
+  color: var(--ink);
+}
+.pm-table.is-multi td.pm-val {
+  min-width: 96px;
+}
+.pm-extras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 14px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.pm-extras li {
+  position: relative;
+  padding-left: 14px;
+  line-height: 1.45;
+}
+.pm-extras li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+.pm-notes {
+  margin-top: 12px;
+  display: grid;
+  gap: 4px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+.pm-notes li {
+  position: relative;
+  padding-left: 12px;
+}
+.pm-notes li::before {
+  content: "※";
+  position: absolute;
+  left: 0;
+}
+.pm-source {
+  margin-top: 12px;
+  text-align: right;
+}
+@media (max-width: 560px) {
+  .spec-modal {
+    width: min(96vw, 760px);
+  }
+  .spec-modal-head {
+    padding: 10px 8px 8px 16px;
+  }
+  .spec-modal-body {
+    padding: 16px 14px calc(20px + env(safe-area-inset-bottom));
+  }
+  .pm-top {
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+  .pm-media {
+    padding: 6px;
+  }
+  .pm-media figcaption {
+    font-size: 0.68rem;
+  }
+  .pm-section-title {
+    margin-top: 18px;
+  }
+  .pm-extras {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
