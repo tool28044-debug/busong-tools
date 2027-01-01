@@ -610,7 +610,7 @@
       var p = DATA.products[i];
       if (state.cat !== "all" && p.cat !== state.cat) continue;
       if (state.sub && p.sub !== state.sub) continue;
-      if (state.featuredOnly && !p.thumb) continue;
+      if (state.featuredOnly && !p.featured) continue;
       var ok = true;
       for (var j = 0; j < tokens.length; j++) {
         if (p._hay.indexOf(tokens[j]) === -1) { ok = false; break; }
