@@ -1173,15 +1173,15 @@
       }
       if (ok) out.push(p);
     }
-    /* 전체 기본 화면에서만 사장님 선정 12종을 정해진 순서로 맨 앞에 고정 */
+    /* 전체 기본 화면에서는 사장님 선정 12종만 정해진 순서로 보여준다.
+       (나머지 상품은 검색어·분류·대표 사진 토글에서 그대로 검색·조회된다) */
     if (isDefaultView()) {
-      var pinned = [], rest = [];
+      var pinned = [];
       for (var k = 0; k < out.length; k++) {
         if (Object.prototype.hasOwnProperty.call(pinnedOrder, out[k].code)) pinned.push(out[k]);
-        else rest.push(out[k]);
       }
       pinned.sort(function (a, b) { return pinnedOrder[a.code] - pinnedOrder[b.code]; });
-      out = pinned.concat(rest);
+      out = pinned;
     }
     return out;
   }
@@ -1223,9 +1223,11 @@
     if (state.q.trim()) parts.push('검색어 “' + state.q.trim() + '”');
     if (state.featuredOnly) parts.push("대표 사진 상품");
     if (statusEl) {
-      statusEl.textContent = parts.length
-        ? parts.join(" · ") + " · " + fmt(total) + "종"
-        : "전체 " + fmt(total) + "종을 보고 있습니다.";
+      statusEl.textContent = isDefaultView()
+        ? "추천 상품 " + fmt(total) + "종 (전체 " + fmt(DATA.products.length) + "종은 검색·카테고리에서 볼 수 있어요)"
+        : (parts.length
+          ? parts.join(" · ") + " · " + fmt(total) + "종"
+          : "전체 " + fmt(total) + "종을 보고 있습니다.");
     }
     var hasCat = state.cat !== "all" || !!state.sub || !!state.cbrand || !!state.hp;
     var hasOther = !!state.q.trim() || state.featuredOnly;
@@ -1246,7 +1248,7 @@
       moreBtn.hidden = total === 0 || state.shown >= total;
       moreBtn.textContent = "더 보기 (" + fmt(state.shown) + " / " + fmt(total) + ")";
     }
-    if (moreInfoEl) moreInfoEl.textContent = total ? fmt(state.shown) + " / " + fmt(total) + "종 표시" : "";
+    if (moreInfoEl) moreInfoEl.textContent = total && !isDefaultView() ? fmt(state.shown) + " / " + fmt(total) + "종 표시" : "";
   }
 
   function applyFilters() {
