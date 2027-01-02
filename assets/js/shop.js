@@ -346,6 +346,14 @@
 
   /* ---------- 상품 상세 팝업: 프로테크 공식 제원 블록 ---------- */
   var pdSpecEl = document.getElementById("pd-spec");
+  var pdNoteEl = document.getElementById("pd-note");
+  var PD_NOTE_LEGACY = "옛 부송종합공구 홈페이지에 등록된 상품 자료입니다. 현재 재고·가격·취급 여부는 전화나 문자로 확인해 주세요.";
+  var PD_NOTE_SPEC = "현재 재고·가격·취급 여부는 전화나 문자로 확인해 주세요.";
+  /* 규칙: 공식 제원(상세 업데이트 자료)이 붙은 상품은 앞으로 어느 제품이든 '옛 부송종합공구' 문구를 자동으로 빼고,
+     자료가 없는 상품만 기존 문구를 그대로 보여준다. 새 제원 자료가 추가되면 이 조건은 그대로 따라간다. */
+  function hasOfficialSpec(code) {
+    return !!specInfoFor(code);
+  }
 
   function specTableHtml(sp, hlModel) {
     if (!sp.rows || !sp.rows.length) return "";
@@ -425,8 +433,10 @@
   }
 
   function renderProductSpec(p) {
-    if (!pdSpecEl) return;
     var info = specInfoFor(p.code);
+    /* 공식 제원이 붙은 상품이면 옛 홈페이지 언급 없이 안내 문구만 표시한다 (제원 자료 없는 상품은 기존 문구 유지) */
+    if (pdNoteEl) pdNoteEl.textContent = hasOfficialSpec(p.code) ? PD_NOTE_SPEC : PD_NOTE_LEGACY;
+    if (!pdSpecEl) return;
     if (!info) {
       pdSpecEl.hidden = true;
       pdSpecEl.innerHTML = "";
