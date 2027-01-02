@@ -572,13 +572,16 @@
       plGrid.innerHTML = list.map(function (p) {
         var catName = p.catName || (PROTECH_CATS[p.cat] || {}).name || "";
         var models = p.models.map(function (m) { return m.n; }).join(" · ");
+        var modelLine = "";
+        if (p.models.length > 1) modelLine = models;
+        else if (models && models !== p.name) modelLine = "사양표 모델명 " + models;
         return (
           '<button type="button" class="pc-card" data-protech-id="' + protechEsc(p.id) + '" aria-haspopup="dialog" aria-controls="protech-modal">' +
           '<span class="pc-thumb"><img src="' + protechEsc(p.img.src) + '" width="' + p.img.w + '" height="' + p.img.h + '" alt="' + protechEsc(p.alt || ("프로테크 " + p.name + " 공식 제품 사진")) + '" loading="lazy" decoding="async" /></span>' +
           '<span class="pc-body">' +
           '<span class="pc-cat">' + protechEsc(catName) + "</span>" +
           '<strong class="pc-name">' + protechEsc(p.name) + "</strong>" +
-          '<span class="pc-models">' + protechEsc(models) + "</span>" +
+          (modelLine ? '<span class="pc-models">' + protechEsc(modelLine) + "</span>" : "") +
           (p.lead ? '<span class="pc-lead">' + protechEsc(p.lead) + "</span>" : "") +
           '<span class="pc-more">공식 제원 보기' + (p.rows && p.rows.length ? " · " + (p.rows.filter(function (r) { return r.l; }).length) + "개 항목" : " · 사양표 없음") + "</span>" +
           "</span></button>"
