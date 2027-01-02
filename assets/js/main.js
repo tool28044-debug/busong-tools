@@ -1190,4 +1190,194 @@
     renderWTabs();
     renderWGrid();
   }
+
+  /* ---------- 15. 위더스(WITHUS) · 제이식(JASIC) 공식 제원 팝업 + 라인업 ---------- */
+  /* 데이터: assets/data/withus-specs.js (window.WITHUS_SPECS)
+     (주)위더스 공식 쇼핑몰(weldingkorea.co.kr · withus.biz)의 아크·TIG·CO2·미그/논가스·스포트·프라즈마 절단기·레이저 용접기
+     64개 제품 페이지를 2027-01-02 조회해, 공식 제품 설명과 제원(사양표 이미지 판독·공식 페이지 표기)을 옮긴 값. 값은 공식 표기 그대로. */
+  var USPEC = window.WITHUS_SPECS || null;
+  var U_BY_ID = {};
+  var U_CATS = {};
+  if (USPEC && USPEC.products) {
+    USPEC.products.forEach(function (p) { U_BY_ID[p.id] = p; });
+    (USPEC.categories || []).forEach(function (c) { U_CATS[c.id] = c; });
+  }
+  var uModal = document.getElementById("withus-modal");
+  var uTitle = document.getElementById("withus-modal-title");
+  var uBody = document.getElementById("withus-modal-body");
+  var uClose = document.getElementById("withus-modal-close");
+  var uReturnFocus = null;
+
+  function withusSourceHtml(p) {
+    var meta = (USPEC && USPEC.meta) || {};
+    var maker = meta.maker || "(주)위더스";
+    if (document.documentElement.hasAttribute("data-wide")) {
+      // 미니앱: 외부 주소 대신 출처 텍스트로 표기
+      return "출처: " + protechEsc(maker) + " 공식 사양 (" + protechEsc(meta.siteLabel || "www.weldingkorea.co.kr") + ")";
+    }
+    return '출처: <a href="' + protechEsc(p.url) + '" target="_blank" rel="noopener">' + protechEsc(maker) + ' 공식 제품 페이지</a> <span class="sr-only">(새 창 열림)</span>';
+  }
+
+  function renderWithus(p) {
+    if (!uBody || !p) return;
+    var meta = (USPEC && USPEC.meta) || {};
+    var catName = p.catName || (U_CATS[p.cat] || {}).name || "";
+    var brandLine = p.brand ? " · " + p.brand : "";
+    var top =
+      '<div class="pm-top">' +
+      '<figure class="pm-media">' +
+      '<img src="' + protechEsc(p.img.src) + '" width="' + p.img.w + '" height="' + p.img.h + '" alt="' + protechEsc(p.alt || ("(주)위더스 " + p.name + " 공식 제품 사진")) + '" decoding="async" />' +
+      "<figcaption>" + protechEsc(meta.photoCredit || "(주)위더스 공식 제품 사진") + "</figcaption>" +
+      "</figure>" +
+      '<div class="pm-info">' +
+      '<p class="pm-cat">' + protechEsc(catName) + (p.subtitle ? " · " + protechEsc(p.subtitle) : "") + protechEsc(brandLine) + "</p>" +
+      (p.lead ? '<p class="pm-lead">' + protechEsc(p.lead) + "</p>" : "") +
+      (p.desc && p.desc !== p.lead ? '<p class="pm-desc">' + protechEsc(p.desc) + "</p>" : "") +
+      '<p class="welder-price pm-price"><span class="welder-price-label">가격</span><strong>전화 문의 <a href="tel:0638311522">063-831-1522</a></strong></p>' +
+      '<a class="btn btn-primary pm-call" href="tel:0638311522"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span>전화 문의하기 · 063-831-1522</span></a>' +
+      "</div>" +
+      "</div>";
+
+    var table = protechTableHtml(p, null);
+    var tableBlock = "";
+    if (table) {
+      tableBlock =
+        '<section class="pm-block" aria-label="표준사양"><h3 class="pm-section-title">표준사양 (제원)</h3>' + table + "</section>";
+    } else {
+      tableBlock =
+        '<section class="pm-block" aria-label="표준사양"><h3 class="pm-section-title">표준사양 (제원)</h3><p class="pm-nospec">공식 페이지에 별도의 표준사양표가 없습니다. 자세한 제원은 전화(063-831-1522)로 문의해 주세요.</p></section>';
+    }
+
+    uTitle.textContent = p.title || p.name;
+    uBody.innerHTML =
+      top +
+      protechFeaturesHtml(p) +
+      tableBlock +
+      protechAccHtml(p) +
+      protechNotesHtml(p) +
+      '<p class="spec-source pm-source">' + withusSourceHtml(p) + " · 공식 홈페이지 표기 그대로</p>";
+    uBody.scrollTop = 0;
+  }
+
+  function openWithusById(id, trigger) {
+    var p = U_BY_ID[id];
+    if (!p || !uModal) return;
+    uReturnFocus = trigger || null;
+    renderWithus(p);
+    if (typeof uModal.showModal === "function") {
+      if (!uModal.open) uModal.showModal();
+    } else {
+      uModal.setAttribute("open", "");
+    }
+    document.documentElement.classList.add("modal-open");
+    if (uClose) uClose.focus();
+  }
+
+  function closeWithus() {
+    if (!uModal) return;
+    if (typeof uModal.close === "function") {
+      if (uModal.open) uModal.close();
+    } else {
+      uModal.removeAttribute("open");
+      document.documentElement.classList.remove("modal-open");
+    }
+  }
+
+  if (uModal) {
+    if (uClose) uClose.addEventListener("click", closeWithus);
+    uModal.addEventListener("click", function (e) {
+      if (e.target === uModal) closeWithus();
+    });
+    uModal.addEventListener("cancel", function (e) {
+      e.preventDefault();
+      closeWithus();
+    });
+    uModal.addEventListener("close", function () {
+      document.documentElement.classList.remove("modal-open");
+      if (uReturnFocus) {
+        uReturnFocus.focus();
+        uReturnFocus = null;
+      }
+    });
+  }
+
+  /* ---------- 16. 위더스(WITHUS) · 제이식(JASIC) 공식 제원 라인업 (탭 + 제품 카드) ---------- */
+  var uLineupEl = document.getElementById("withus-lineup");
+  if (uLineupEl && USPEC && USPEC.products && USPEC.products.length) {
+    var uTabs = document.getElementById("withus-tabs");
+    var uGrid = document.getElementById("withus-grid");
+    var uStatus = document.getElementById("withus-status");
+    var uNote = document.getElementById("withus-count");
+    var uState = { cat: "all" };
+
+    if (uNote) {
+      var um = USPEC.meta || {};
+      uNote.textContent = "(주)위더스 공식 쇼핑몰(weldingkorea.co.kr · withus.biz) 제품 페이지 64곳 (2027-01-02 조회)";
+    }
+
+    var renderUTabs = function () {
+      if (!uTabs) return;
+      var counts = { all: USPEC.products.length };
+      USPEC.products.forEach(function (p) { counts[p.cat] = (counts[p.cat] || 0) + 1; });
+      var html = '<button type="button" class="filter' + (uState.cat === "all" ? " is-active" : "") + '" data-wu-cat="all" aria-pressed="' + (uState.cat === "all") + '">전체 <span class="filter-count">' + counts.all + "</span></button>";
+      (USPEC.categories || []).forEach(function (c) {
+        if (!counts[c.id]) return;
+        var active = uState.cat === c.id;
+        html += '<button type="button" class="filter' + (active ? " is-active" : "") + '" data-wu-cat="' + protechEsc(c.id) + '" aria-pressed="' + active + '">' + protechEsc(c.tab || c.name) + ' <span class="filter-count">' + counts[c.id] + "</span></button>";
+      });
+      uTabs.innerHTML = html;
+    };
+
+    var renderUGrid = function () {
+      if (!uGrid) return;
+      var list = USPEC.products.filter(function (p) { return uState.cat === "all" || p.cat === uState.cat; });
+      uGrid.innerHTML = list.map(function (p) {
+        var catName = p.catName || (U_CATS[p.cat] || {}).name || "";
+        var models = p.models.map(function (m) { return m.n; }).join(" · ");
+        var modelLine = "";
+        if (p.models.length > 1) modelLine = models;
+        else if (models && models !== p.name) modelLine = "사양표 " + models;
+        return (
+          '<button type="button" class="pc-card" data-withus-id="' + protechEsc(p.id) + '" aria-haspopup="dialog" aria-controls="withus-modal">' +
+          '<span class="pc-thumb"><img src="' + protechEsc(p.img.src) + '" width="' + p.img.w + '" height="' + p.img.h + '" alt="' + protechEsc(p.alt || ("(주)위더스 " + p.name + " 공식 제품 사진")) + '" loading="lazy" decoding="async" /></span>' +
+          '<span class="pc-body">' +
+          '<span class="pc-cat">' + protechEsc(catName) + (p.brand ? " · " + protechEsc(p.brand) : "") + "</span>" +
+          '<strong class="pc-name">' + protechEsc(p.name) + "</strong>" +
+          (modelLine ? '<span class="pc-models">' + protechEsc(modelLine) + "</span>" : "") +
+          (p.lead ? '<span class="pc-lead">' + protechEsc(p.lead) + "</span>" : "") +
+          '<span class="pc-more">공식 제원 보기' + (p.rows && p.rows.length ? " · " + (p.rows.filter(function (r) { return r.l; }).length) + "개 항목" : " · 사양표 없음") + "</span>" +
+          "</span></button>"
+        );
+      }).join("");
+      if (uStatus) {
+        var activeCat = uState.cat === "all" ? "" : ((U_CATS[uState.cat] || {}).name || "");
+        uStatus.textContent = (activeCat ? activeCat + " · " : "") + list.length + "개 제품 페이지를 보고 있습니다.";
+      }
+      var btns = uTabs ? uTabs.querySelectorAll("[data-wu-cat]") : [];
+      for (var i = 0; i < btns.length; i++) {
+        var on = btns[i].getAttribute("data-wu-cat") === uState.cat;
+        btns[i].classList.toggle("is-active", on);
+        btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+      }
+    };
+
+    if (uTabs) {
+      uTabs.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-wu-cat]");
+        if (!b) return;
+        uState.cat = b.getAttribute("data-wu-cat") || "all";
+        renderUTabs();
+        renderUGrid();
+      });
+    }
+    if (uGrid) {
+      uGrid.addEventListener("click", function (e) {
+        var card = e.target.closest("[data-withus-id]");
+        if (!card) return;
+        openWithusById(card.getAttribute("data-withus-id"), card);
+      });
+    }
+    renderUTabs();
+    renderUGrid();
+  }
 })();
