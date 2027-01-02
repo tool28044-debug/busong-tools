@@ -2847,3 +2847,36 @@ html.modal-open body {
   font-size: 0.9rem;
   color: var(--ink-2);
 }
+/* 단일 모델 제원표: 항목·단위·값 세 칸 폭을 비율로 고정해 값 칸이 넓게 보이도록 */
+.pm-table:not(.is-multi) {
+  table-layout: fixed;
+  width: 100%;
+}
+.pm-table:not(.is-multi) th[scope="row"] {
+  width: auto;
+  min-width: 0;
+}
+.pm-table:not(.is-multi) th.pm-col-label {
+  width: 42%;
+}
+.pm-table:not(.is-multi) th.pm-col-unit {
+  width: 12%;
+}
+.pm-table:not(.is-multi) th.pm-mcol {
+  width: 46%;
+}
+@media (max-width: 560px) {
+  .pm-table:not(.is-multi) th.pm-col-label {
+    width: 38%;
+  }
+  .pm-table:not(.is-multi) th.pm-col-unit {
+    width: 18%;
+  }
+  .pm-table:not(.is-multi) th.pm-mcol {
+    width: 44%;
+  }
+  .pm-table:not(.is-multi) td.pm-unit {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+}
