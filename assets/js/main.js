@@ -1000,4 +1000,194 @@
     renderATabs();
     renderAGrid();
   }
+  /* ---------- 13. 월드웰(WORLDWELL) 공식 제원 팝업 + 라인업 ---------- */
+  /* 데이터: assets/data/worldwell-specs.js (window.WORLDWELL_SPECS)
+     (주)월드웰 공식 홈페이지(worldwel.com) 제품소개 35개 제품 페이지와 공식 쇼핑몰(worldwelmall.com) 턴테이블 2개 페이지를
+     2027-01-02 조회해, 각 페이지의 상세 사양표 이미지(Specifications)를 판독해 옮긴 값. 값은 공식 표기 그대로. */
+  var WSPEC = window.WORLDWELL_SPECS || null;
+  var W_BY_ID = {};
+  var W_CATS = {};
+  if (WSPEC && WSPEC.products) {
+    WSPEC.products.forEach(function (p) { W_BY_ID[p.id] = p; });
+    (WSPEC.categories || []).forEach(function (c) { W_CATS[c.id] = c; });
+  }
+  var wModal = document.getElementById("worldwell-modal");
+  var wTitle = document.getElementById("worldwell-modal-title");
+  var wBody = document.getElementById("worldwell-modal-body");
+  var wClose = document.getElementById("worldwell-modal-close");
+  var wReturnFocus = null;
+
+  function worldwellSourceHtml(p) {
+    var meta = (WSPEC && WSPEC.meta) || {};
+    var maker = meta.maker || "(주)월드웰";
+    if (document.documentElement.hasAttribute("data-wide")) {
+      // 미니앱: 외부 주소 대신 출처 텍스트로 표기
+      return "출처: " + protechEsc(maker) + " 공식 사양 (" + protechEsc(meta.siteLabel || "worldwel.com") + ")";
+    }
+    var isMall = p.url && p.url.indexOf("worldwelmall.com") >= 0;
+    var siteName = isMall ? "공식 쇼핑몰 제품 페이지" : "공식 제품 페이지";
+    return '출처: <a href="' + protechEsc(p.url) + '" target="_blank" rel="noopener">' + protechEsc(maker) + ' ' + siteName + '</a> <span class="sr-only">(새 창 열림)</span>';
+  }
+
+  function renderWorldwell(p) {
+    if (!wBody || !p) return;
+    var meta = (WSPEC && WSPEC.meta) || {};
+    var catName = p.catName || (W_CATS[p.cat] || {}).name || "";
+    var top =
+      '<div class="pm-top">' +
+      '<figure class="pm-media">' +
+      '<img src="' + protechEsc(p.img.src) + '" width="' + p.img.w + '" height="' + p.img.h + '" alt="' + protechEsc(p.alt || ("(주)월드웰 " + p.name + " 공식 제품 사진")) + '" decoding="async" />' +
+      "<figcaption>" + protechEsc(meta.photoCredit || "(주)월드웰 공식 제품 사진") + "</figcaption>" +
+      "</figure>" +
+      '<div class="pm-info">' +
+      '<p class="pm-cat">' + protechEsc(catName) + (p.subtitle ? " · " + protechEsc(p.subtitle) : "") + "</p>" +
+      (p.lead ? '<p class="pm-lead">' + protechEsc(p.lead) + "</p>" : "") +
+      (p.desc && p.desc !== p.lead ? '<p class="pm-desc">' + protechEsc(p.desc) + "</p>" : "") +
+      '<p class="welder-price pm-price"><span class="welder-price-label">가격</span><strong>전화 문의 <a href="tel:0638311522">063-831-1522</a></strong></p>' +
+      '<a class="btn btn-primary pm-call" href="tel:0638311522"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span>전화 문의하기 · 063-831-1522</span></a>' +
+      "</div>" +
+      "</div>";
+
+    var table = protechTableHtml(p, null);
+    var tableBlock = "";
+    if (table) {
+      tableBlock =
+        '<section class="pm-block" aria-label="표준사양"><h3 class="pm-section-title">표준사양 (제원)</h3>' + table + "</section>";
+    } else {
+      tableBlock =
+        '<section class="pm-block" aria-label="표준사양"><h3 class="pm-section-title">표준사양 (제원)</h3><p class="pm-nospec">공식 페이지에 별도의 표준사양표가 없습니다. 자세한 제원은 전화(063-831-1522)로 문의해 주세요.</p></section>';
+    }
+
+    wTitle.textContent = p.title || p.name;
+    wBody.innerHTML =
+      top +
+      protechFeaturesHtml(p) +
+      tableBlock +
+      protechAccHtml(p) +
+      protechNotesHtml(p) +
+      '<p class="spec-source pm-source">' + worldwellSourceHtml(p) + "</p>";
+    wBody.scrollTop = 0;
+  }
+
+  function openWorldwellById(id, trigger) {
+    var p = W_BY_ID[id];
+    if (!p || !wModal) return;
+    wReturnFocus = trigger || null;
+    renderWorldwell(p);
+    if (typeof wModal.showModal === "function") {
+      if (!wModal.open) wModal.showModal();
+    } else {
+      wModal.setAttribute("open", "");
+    }
+    document.documentElement.classList.add("modal-open");
+    if (wClose) wClose.focus();
+  }
+
+  function closeWorldwell() {
+    if (!wModal) return;
+    if (typeof wModal.close === "function") {
+      if (wModal.open) wModal.close();
+    } else {
+      wModal.removeAttribute("open");
+      document.documentElement.classList.remove("modal-open");
+    }
+  }
+
+  if (wModal) {
+    if (wClose) wClose.addEventListener("click", closeWorldwell);
+    wModal.addEventListener("click", function (e) {
+      if (e.target === wModal) closeWorldwell();
+    });
+    wModal.addEventListener("cancel", function (e) {
+      e.preventDefault();
+      closeWorldwell();
+    });
+    wModal.addEventListener("close", function () {
+      document.documentElement.classList.remove("modal-open");
+      if (wReturnFocus) {
+        wReturnFocus.focus();
+        wReturnFocus = null;
+      }
+    });
+  }
+
+  /* ---------- 14. 월드웰(WORLDWELL) 공식 제원 라인업 (탭 + 제품 카드) ---------- */
+  var wLineupEl = document.getElementById("worldwell-lineup");
+  if (wLineupEl && WSPEC && WSPEC.products && WSPEC.products.length) {
+    var wTabs = document.getElementById("worldwell-tabs");
+    var wGrid = document.getElementById("worldwell-grid");
+    var wStatus = document.getElementById("worldwell-status");
+    var wNote = document.getElementById("worldwell-count");
+    var wState = { cat: "all" };
+
+    if (wNote) {
+      var wm = WSPEC.meta || {};
+      wNote.textContent = "(주)월드웰 공식 홈페이지 35개 제품 페이지 · 공식 쇼핑몰 턴테이블 2개 제품 페이지 (2027-01-02 조회)";
+    }
+
+    var renderWTabs = function () {
+      if (!wTabs) return;
+      var counts = { all: WSPEC.products.length };
+      WSPEC.products.forEach(function (p) { counts[p.cat] = (counts[p.cat] || 0) + 1; });
+      var html = '<button type="button" class="filter' + (wState.cat === "all" ? " is-active" : "") + '" data-ww-cat="all" aria-pressed="' + (wState.cat === "all") + '">전체 <span class="filter-count">' + counts.all + "</span></button>";
+      (WSPEC.categories || []).forEach(function (c) {
+        if (!counts[c.id]) return;
+        var active = wState.cat === c.id;
+        html += '<button type="button" class="filter' + (active ? " is-active" : "") + '" data-ww-cat="' + protechEsc(c.id) + '" aria-pressed="' + active + '">' + protechEsc(c.tab || c.name) + ' <span class="filter-count">' + counts[c.id] + "</span></button>";
+      });
+      wTabs.innerHTML = html;
+    };
+
+    var renderWGrid = function () {
+      if (!wGrid) return;
+      var list = WSPEC.products.filter(function (p) { return wState.cat === "all" || p.cat === wState.cat; });
+      wGrid.innerHTML = list.map(function (p) {
+        var catName = p.catName || (W_CATS[p.cat] || {}).name || "";
+        var models = p.models.map(function (m) { return m.n; }).join(" · ");
+        var modelLine = "";
+        if (p.models.length > 1) modelLine = models;
+        else if (models && models !== p.name) modelLine = "사양표 " + models;
+        return (
+          '<button type="button" class="pc-card" data-worldwell-id="' + protechEsc(p.id) + '" aria-haspopup="dialog" aria-controls="worldwell-modal">' +
+          '<span class="pc-thumb"><img src="' + protechEsc(p.img.src) + '" width="' + p.img.w + '" height="' + p.img.h + '" alt="' + protechEsc(p.alt || ("(주)월드웰 " + p.name + " 공식 제품 사진")) + '" loading="lazy" decoding="async" /></span>' +
+          '<span class="pc-body">' +
+          '<span class="pc-cat">' + protechEsc(catName) + "</span>" +
+          '<strong class="pc-name">' + protechEsc(p.name) + "</strong>" +
+          (modelLine ? '<span class="pc-models">' + protechEsc(modelLine) + "</span>" : "") +
+          (p.lead ? '<span class="pc-lead">' + protechEsc(p.lead) + "</span>" : "") +
+          '<span class="pc-more">공식 제원 보기' + (p.rows && p.rows.length ? " · " + (p.rows.filter(function (r) { return r.l; }).length) + "개 항목" : " · 사양표 없음") + "</span>" +
+          "</span></button>"
+        );
+      }).join("");
+      if (wStatus) {
+        var activeCat = wState.cat === "all" ? "" : ((W_CATS[wState.cat] || {}).name || "");
+        wStatus.textContent = (activeCat ? activeCat + " · " : "") + list.length + "개 제품 페이지를 보고 있습니다.";
+      }
+      var btns = wTabs ? wTabs.querySelectorAll("[data-ww-cat]") : [];
+      for (var i = 0; i < btns.length; i++) {
+        var on = btns[i].getAttribute("data-ww-cat") === wState.cat;
+        btns[i].classList.toggle("is-active", on);
+        btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+      }
+    };
+
+    if (wTabs) {
+      wTabs.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-ww-cat]");
+        if (!b) return;
+        wState.cat = b.getAttribute("data-ww-cat") || "all";
+        renderWTabs();
+        renderWGrid();
+      });
+    }
+    if (wGrid) {
+      wGrid.addEventListener("click", function (e) {
+        var card = e.target.closest("[data-worldwell-id]");
+        if (!card) return;
+        openWorldwellById(card.getAttribute("data-worldwell-id"), card);
+      });
+    }
+    renderWTabs();
+    renderWGrid();
+  }
 })();
