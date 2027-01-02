@@ -106,15 +106,55 @@
      - 아세아웰딩(주): assets/data/asea-specs.js (window.ASEA_SPECS)
      - 월드웰((주)월드웰): assets/data/worldwell-specs.js (window.WORLDWELL_SPECS)
      - (주)위더스(WITHUS·제이식 JASIC): assets/data/withus-specs.js (window.WITHUS_SPECS)
+     - 마끼다코리아(전동공구 718종): assets/data/makita-specs.js (window.MAKITA_SPECS)
      어느 쪽이든 공식 제원이 연결된 상품은 '공식 제원' 배지가 붙고, 상세 팝업에 특징·표준사양표·공식 출처가 표시된다.
-     쇼핑몰 모델명과 공식 모델명이 달라 같은 계열 제원표를 참고로 보여주는 상품은 '공식 계열 제원' 배지가 붙는다. */
+     쇼핑몰 모델명과 공식 모델명이 달라 같은 계열 제원표를 참고로 보여주는 상품은 '공식 계열 제원' 배지가 붙는다.
+     마끼다코리아 공식 홈페이지에 단종으로 표시된 제품에는 '단종' 배지와 안내가 붙는다. */
+
+  /* 마끼다코리아 공식 카탈로그(makita-specs.js)는 718종을 작게 담으려고
+     분류 경로(cats)와 제원 항목명(titles)을 번호로 참조하는 압축형이다.
+     상세 팝업이 쓰는 공통 모양(제목·분류·표 행·출처·매뉴얼 링크)으로 여기서 한 번 펼친다. */
+  function expandMakitaSpecs(d) {
+    if (!d || !Array.isArray(d.products) || d.__expanded) return d;
+    var cats = d.cats || [];
+    var titles = d.titles || [];
+    d.products.forEach(function (sp) {
+      var rows = [];
+      (sp.specs || []).forEach(function (r) {
+        rows.push({ l: titles[r[0]] || "", u: r[2] || "", v: [r[1] == null ? "" : String(r[1])] });
+      });
+      sp.catName = cats[sp.cat] || "";
+      sp.lead = sp.volt || "";
+      sp.desc = sp.note || "";
+      sp.title = sp.title || sp.name || sp.model || "";
+      sp.name = sp.title;
+      sp.models = [{ n: sp.model || "", s: 1 }];
+      sp.rows = rows;
+      sp.url = sp.officialUrl || "";
+      if (sp.manualUrl) {
+        var isPdf = /\.pdf(\?|$)/i.test(sp.manualUrl);
+        sp.manual = {
+          url: sp.manualUrl,
+          name: (isPdf ? "공식 사용설명서 PDF" : "공식 매뉴얼 이미지") + (sp.manualName ? " (" + sp.manualName + ")" : "")
+        };
+      }
+      sp.notes = sp.discontinued ? ["마끼다코리아 공식 홈페이지에서 단종으로 표시된 제품입니다. 재고·취급 여부는 전화(063-831-1522)로 확인해 주세요."] : null;
+      delete sp.specs;
+      delete sp.note;
+    });
+    d.__expanded = true;
+    return d;
+  }
+  if (window.MAKITA_SPECS) expandMakitaSpecs(window.MAKITA_SPECS);
+
   var SPEC_DATASETS = [];
   [
     [window.PROTECH_SPECS || null, "protech"],
     [window.KOREANA_SPECS || null, "koreana"],
     [window.ASEA_SPECS || null, "asea"],
     [window.WORLDWELL_SPECS || null, "worldwell"],
-    [window.WITHUS_SPECS || null, "withus"]
+    [window.WITHUS_SPECS || null, "withus"],
+    [window.MAKITA_SPECS || null, "makita"]
   ].forEach(function (pair) {
     var d = pair[0];
     if (!d || !Array.isArray(d.products)) return;
@@ -135,10 +175,13 @@
     var info = specInfoFor(code);
     if (!info) return "";
     var maker = (info.dataset.meta && info.dataset.meta.maker) || "공식";
+    var disc = info.product.discontinued
+      ? ' <span class="product-spec-badge is-discontinued" title="' + esc(maker) + ' 공식 홈페이지에 단종으로 표시된 제품">단종</span>'
+      : "";
     if (info.match.type === "series") {
-      return ' <span class="product-spec-badge is-series" title="같은 계열의 공식 제원표를 참고로 보여드립니다">공식 계열 제원</span>';
+      return ' <span class="product-spec-badge is-series" title="같은 계열의 공식 제원표를 참고로 보여드립니다">공식 계열 제원</span>' + disc;
     }
-    return ' <span class="product-spec-badge" title="' + esc(maker) + ' 공식 홈페이지 제원 연결">공식 제원</span>';
+    return ' <span class="product-spec-badge" title="' + esc(maker) + ' 공식 홈페이지 제원 연결">공식 제원</span>' + disc;
   }
 
   /* ---------- 하위 분류(중분류) 목록 — 상품 데이터의 sub 값으로 자동 구성 ---------- */
@@ -519,10 +562,14 @@
     var html = "";
     html += '<div class="pd-spec-head">';
     html += '<span class="pd-spec-badge' + (isSeries ? " is-series" : "") + '">' + badge + "</span>";
+    if (sp.discontinued) html += '<span class="pd-spec-badge is-discontinued">단종</span>';
     html += '<h3 class="pd-spec-title">' + esc(maker) + ' 공식 자료 — ' + esc(sp.title || sp.name) + "</h3>";
     html += '<p class="pd-spec-cat">' + esc(sp.catName || "") + (sp.lead ? " · " + esc(sp.lead) : "") + "</p>";
     if (sp.desc) html += '<p class="pd-spec-desc">' + esc(sp.desc) + "</p>";
     html += "</div>";
+    if (sp.discontinued) {
+      html += '<p class="pd-spec-banner is-disc">' + esc(maker) + ' 공식 홈페이지에 <strong>단종</strong>으로 표시된 제품입니다. 재고·취급 여부는 전화(063-831-1522)로 확인해 주세요.</p>';
+    }
     if (isSeries) {
       html += '<p class="pd-spec-banner">쇼핑몰에 등록된 모델명과 공식 홈페이지의 모델명이 달라, <strong>같은 계열의 공식 제원표</strong>를 참고로 보여드립니다. 정확한 모델·가격·재고는 전화(063-831-1522)로 확인해 주세요.</p>';
       if (m.note) html += '<p class="pd-spec-banner is-note">' + esc(m.note) + "</p>";

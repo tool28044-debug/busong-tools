@@ -1708,6 +1708,12 @@
   border-color: #cfc4f5;
   color: #5a3ea8;
 }
+/* 마끼다코리아 공식 홈페이지에 단종(isclose=Y)으로 표시된 제품 (2027-01-02 추가) */
+.product-spec-badge.is-discontinued {
+  background: #fdecec;
+  border-color: #f0bcbc;
+  color: #a12626;
+}
 .product-detail-spec {
   grid-column: 1 / -1;
   min-width: 0;
@@ -1736,6 +1742,10 @@
 .pd-spec-badge.is-series {
   background: #5a3ea8;
 }
+.pd-spec-badge.is-discontinued {
+  background: #a12626;
+  color: #ffffff;
+}
 .pd-spec-title {
   font-size: 1.02rem;
   font-weight: 800;
@@ -1763,6 +1773,11 @@
   background: #faf8ff;
   border-color: #e7e0fc;
   color: #4a3a86;
+}
+.pd-spec-banner.is-disc {
+  background: #fdf1f1;
+  border-color: #f2c9c9;
+  color: #7d1e1e;
 }
 .pd-spec-hl-note {
   margin-top: 8px;
