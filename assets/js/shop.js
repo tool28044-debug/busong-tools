@@ -88,25 +88,38 @@
     productByCode[p.code] = p;
   });
 
-  /* ---------- (주)프로테크산업 공식 제원 데이터 (assets/data/protech-specs.js) ---------- */
-  var SPECS = window.PROTECH_SPECS || null;
-  var specById = {};
-  if (SPECS && SPECS.products) {
-    SPECS.products.forEach(function (sp) { specById[sp.id] = sp; });
-  }
+  /* ---------- 공식 제원 데이터 ----------
+     - (주)프로테크산업: assets/data/protech-specs.js (window.PROTECH_SPECS)
+     - 코리아나용접기: assets/data/koreana-specs.js (window.KOREANA_SPECS)
+     어느 쪽이든 공식 제원이 연결된 상품은 '공식 제원' 배지가 붙고, 상세 팝업에 특징·표준사양표·공식 출처가 표시된다. */
+  var SPEC_DATASETS = [];
+  [
+    [window.PROTECH_SPECS || null, "protech"],
+    [window.KOREANA_SPECS || null, "koreana"]
+  ].forEach(function (pair) {
+    var d = pair[0];
+    if (!d || !Array.isArray(d.products)) return;
+    var byId = {};
+    d.products.forEach(function (sp) { byId[sp.id] = sp; });
+    SPEC_DATASETS.push({ data: d, byId: byId, key: pair[1] });
+  });
   function specInfoFor(code) {
-    if (!SPECS || !SPECS.shopMatch) return null;
-    var m = SPECS.shopMatch[code];
-    if (!m || !specById[m.id]) return null;
-    return { match: m, product: specById[m.id] };
+    for (var i = 0; i < SPEC_DATASETS.length; i++) {
+      var ds = SPEC_DATASETS[i];
+      if (!ds.data.shopMatch) continue;
+      var m = ds.data.shopMatch[code];
+      if (m && ds.byId[m.id]) return { match: m, product: ds.byId[m.id], dataset: ds.data, key: ds.key };
+    }
+    return null;
   }
   function specFlagHtml(code) {
     var info = specInfoFor(code);
     if (!info) return "";
+    var maker = (info.dataset.meta && info.dataset.meta.maker) || "공식";
     if (info.match.type === "series") {
       return ' <span class="product-spec-badge is-series" title="같은 계열의 공식 제원표를 참고로 보여드립니다">공식 계열 제원</span>';
     }
-    return ' <span class="product-spec-badge" title="(주)프로테크산업 공식 홈페이지 제원 연결">공식 제원</span>';
+    return ' <span class="product-spec-badge" title="' + esc(maker) + ' 공식 홈페이지 제원 연결">공식 제원</span>';
   }
 
   /* ---------- 하위 분류(중분류) 목록 — 상품 데이터의 sub 값으로 자동 구성 ---------- */
@@ -444,13 +457,16 @@
     }
     var sp = info.product;
     var m = info.match;
+    var dsMeta = info.dataset.meta || {};
+    var maker = dsMeta.maker || "(주)프로테크산업";
     var isSeries = m.type === "series";
     var badge = isSeries ? "공식 계열 제원" : "공식 제원";
     var html = "";
     html += '<div class="pd-spec-head">';
     html += '<span class="pd-spec-badge' + (isSeries ? " is-series" : "") + '">' + badge + "</span>";
-    html += '<h3 class="pd-spec-title">(주)프로테크산업 공식 자료 — ' + esc(sp.title || sp.name) + "</h3>";
+    html += '<h3 class="pd-spec-title">' + esc(maker) + ' 공식 자료 — ' + esc(sp.title || sp.name) + "</h3>";
     html += '<p class="pd-spec-cat">' + esc(sp.catName || "") + (sp.lead ? " · " + esc(sp.lead) : "") + "</p>";
+    if (sp.desc) html += '<p class="pd-spec-desc">' + esc(sp.desc) + "</p>";
     html += "</div>";
     if (isSeries) {
       html += '<p class="pd-spec-banner">쇼핑몰에 등록된 모델명과 공식 홈페이지의 모델명이 달라, <strong>같은 계열의 공식 제원표</strong>를 참고로 보여드립니다. 정확한 모델·가격·재고는 전화(063-831-1522)로 확인해 주세요.</p>';
@@ -481,7 +497,11 @@
       sp.notes.forEach(function (n) { html += "<li>" + esc(n) + "</li>"; });
       html += "</ul>";
     }
-    html += '<p class="pd-spec-source">출처: <a href="' + esc(sp.url) + '" target="_blank" rel="noopener">(주)프로테크산업 공식 제품 페이지</a> <span class="sr-only">(새 창 열림)</span> · 공식 홈페이지 표기 그대로</p>';
+    var manualHtml = "";
+    if (sp.manual && sp.manual.url) {
+      manualHtml = ' · <a href="' + esc(sp.manual.url) + '" target="_blank" rel="noopener">' + esc(sp.manual.name || "공식 사용설명서") + '</a> <span class="sr-only">(새 창 열림)</span>';
+    }
+    html += '<p class="pd-spec-source">출처: <a href="' + esc(sp.url) + '" target="_blank" rel="noopener">' + esc(maker) + ' 공식 제품 페이지</a> <span class="sr-only">(새 창 열림)</span>' + manualHtml + ' · 공식 홈페이지 표기 그대로</p>';
     pdSpecEl.innerHTML = html;
     pdSpecEl.hidden = false;
   }
@@ -496,8 +516,9 @@
     if (pdName) pdName.textContent = p.name;
     if (pdCode) pdCode.textContent = p.code;
     if (pdMedia) {
+      var pdAlt = p.credit ? p.name + " — " + p.credit : p.name + " 상품 사진";
       pdMedia.innerHTML = p.thumb
-        ? '<img src="' + esc(p.thumb) + '" alt="' + esc(p.name) + ' 상품 사진" width="400" height="400" />'
+        ? '<img src="' + esc(p.thumb) + '" alt="' + esc(pdAlt) + '" width="400" height="400" />' + (p.credit ? '<p class="pd-photo-credit">사진: ' + esc(p.credit) + '</p>' : '')
         : '<span class="product-noimg"><svg class="icon" aria-hidden="true"><use href="#i-wrench"/></svg><span>사진 준비 중</span></span>';
     }
     if (pdCall) pdCall.href = "tel:" + PHONE_STORE;
@@ -787,8 +808,9 @@
   function cardHtml(p) {
     var cat = catByCode[p.cat];
     var catName = cat ? cat.name : "";
+    var cardAlt = p.credit ? p.name + " — " + p.credit : p.name + " 상품 사진";
     var thumb = p.thumb
-      ? '<img src="' + esc(p.thumb) + '" alt="' + esc(p.name) + ' 상품 사진" width="400" height="400" loading="lazy" decoding="async" />'
+      ? '<img src="' + esc(p.thumb) + '" alt="' + esc(cardAlt) + '" width="400" height="400" loading="lazy" decoding="async" />' + (p.credit ? '<span class="product-credit">' + esc(p.credit) + '</span>' : '')
       : '<span class="product-noimg"><svg class="icon" aria-hidden="true"><use href="#i-wrench"/></svg><span>사진 준비 중</span></span>';
     var inCart = !!state.cart[p.code];
     return '<article class="product-card" data-code="' + esc(p.code) + '">' +

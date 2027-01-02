@@ -618,4 +618,197 @@
     renderTabs();
     renderGrid();
   }
+
+  /* ---------- 9. 코리아나용접기 공식 아크·알곤 제원 팝업 + 라인업 ---------- */
+  /* 데이터: assets/data/koreana-specs.js (window.KOREANA_SPECS)
+     코리아나용접기 공식 홈페이지(koreanawelding.com) 아크 용접기 10종 · 알곤 용접기 4종을 2027-01-02 수집한 값. 값은 공식 표기 그대로. */
+  var KSPEC = window.KOREANA_SPECS || null;
+  var K_BY_ID = {};
+  var K_CATS = {};
+  if (KSPEC && KSPEC.products) {
+    KSPEC.products.forEach(function (p) { K_BY_ID[p.id] = p; });
+    (KSPEC.categories || []).forEach(function (c) { K_CATS[c.id] = c; });
+  }
+  var kModal = document.getElementById("koreana-modal");
+  var kTitle = document.getElementById("koreana-modal-title");
+  var kBody = document.getElementById("koreana-modal-body");
+  var kClose = document.getElementById("koreana-modal-close");
+  var kReturnFocus = null;
+
+  function koreanaSourceHtml(p) {
+    var meta = (KSPEC && KSPEC.meta) || {};
+    var maker = meta.maker || "코리아나용접기";
+    var siteLabel = meta.siteLabel || "koreanawelding.com";
+    if (document.documentElement.hasAttribute("data-wide")) {
+      // 미니앱: 외부 주소 대신 출처 텍스트로 표기
+      return "출처: " + protechEsc(maker) + " 공식 사양 (" + protechEsc(siteLabel) + ")";
+    }
+    var html = '출처: <a href="' + protechEsc(p.url) + '" target="_blank" rel="noopener">' + protechEsc(maker) + ' 공식 제품 페이지</a> <span class="sr-only">(새 창 열림)</span>';
+    if (p.manual && p.manual.url) {
+      html += ' · <a href="' + protechEsc(p.manual.url) + '" target="_blank" rel="noopener">' + protechEsc(p.manual.name || "공식 사용설명서") + '</a> <span class="sr-only">(새 창 열림)</span>';
+    }
+    return html;
+  }
+
+  function renderKoreana(p) {
+    if (!kBody || !p) return;
+    var meta = (KSPEC && KSPEC.meta) || {};
+    var catName = p.catName || (K_CATS[p.cat] || {}).name || "";
+    var top =
+      '<div class="pm-top">' +
+      '<figure class="pm-media">' +
+      '<img src="' + protechEsc(p.img.src) + '" width="' + p.img.w + '" height="' + p.img.h + '" alt="' + protechEsc(p.alt || ("코리아나용접기 " + p.name + " 공식 제품 사진")) + '" decoding="async" />' +
+      "<figcaption>" + protechEsc(meta.photoCredit || "코리아나용접기 공식 제품 사진") + "</figcaption>" +
+      "</figure>" +
+      '<div class="pm-info">' +
+      '<p class="pm-cat">' + protechEsc(catName) + (p.subtitle ? " · " + protechEsc(p.subtitle) : "") + "</p>" +
+      (p.lead ? '<p class="pm-lead">' + protechEsc(p.lead) + "</p>" : "") +
+      (p.desc && p.desc !== p.lead ? '<p class="pm-desc">' + protechEsc(p.desc) + "</p>" : "") +
+      '<p class="welder-price pm-price"><span class="welder-price-label">가격</span><strong>전화 문의 <a href="tel:0638311522">063-831-1522</a></strong></p>' +
+      '<a class="btn btn-primary pm-call" href="tel:0638311522"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span>전화 문의하기 · 063-831-1522</span></a>' +
+      "</div>" +
+      "</div>";
+
+    var table = protechTableHtml(p, null);
+    var tableBlock = "";
+    if (table) {
+      tableBlock =
+        '<section class="pm-block" aria-label="표준사양"><h3 class="pm-section-title">표준사양 (제원)</h3>' + table + "</section>";
+    } else {
+      tableBlock =
+        '<section class="pm-block" aria-label="표준사양"><h3 class="pm-section-title">표준사양 (제원)</h3><p class="pm-nospec">공식 페이지에 별도의 표준사양표가 없습니다. 자세한 제원은 전화(063-831-1522)로 문의해 주세요.</p></section>';
+    }
+
+    kTitle.textContent = p.title || p.name;
+    kBody.innerHTML =
+      top +
+      protechFeaturesHtml(p) +
+      tableBlock +
+      protechAccHtml(p) +
+      protechNotesHtml(p) +
+      '<p class="spec-source pm-source">' + koreanaSourceHtml(p) + "</p>";
+    kBody.scrollTop = 0;
+  }
+
+  function openKoreanaById(id, trigger) {
+    var p = K_BY_ID[id];
+    if (!p || !kModal) return;
+    kReturnFocus = trigger || null;
+    renderKoreana(p);
+    if (typeof kModal.showModal === "function") {
+      if (!kModal.open) kModal.showModal();
+    } else {
+      kModal.setAttribute("open", "");
+    }
+    document.documentElement.classList.add("modal-open");
+    if (kClose) kClose.focus();
+  }
+
+  function closeKoreana() {
+    if (!kModal) return;
+    if (typeof kModal.close === "function") {
+      if (kModal.open) kModal.close();
+    } else {
+      kModal.removeAttribute("open");
+      document.documentElement.classList.remove("modal-open");
+    }
+  }
+
+  if (kModal) {
+    if (kClose) kClose.addEventListener("click", closeKoreana);
+    kModal.addEventListener("click", function (e) {
+      if (e.target === kModal) closeKoreana();
+    });
+    kModal.addEventListener("cancel", function (e) {
+      e.preventDefault();
+      closeKoreana();
+    });
+    kModal.addEventListener("close", function () {
+      document.documentElement.classList.remove("modal-open");
+      if (kReturnFocus) {
+        kReturnFocus.focus();
+        kReturnFocus = null;
+      }
+    });
+  }
+
+  /* ---------- 10. 코리아나용접기 공식 아크·알곤 라인업 (탭 + 제품 카드) ---------- */
+  var kLineupEl = document.getElementById("koreana-lineup");
+  if (kLineupEl && KSPEC && KSPEC.products && KSPEC.products.length) {
+    var klTabs = document.getElementById("koreana-tabs");
+    var klGrid = document.getElementById("koreana-grid");
+    var klStatus = document.getElementById("koreana-status");
+    var klNote = document.getElementById("koreana-count");
+    var klState = { cat: "all" };
+
+    if (klNote) {
+      var km = KSPEC.meta || {};
+      klNote.textContent = "코리아나용접기 공식 홈페이지 아크 용접기 · 알곤 용접기 " + (km.totalProducts || KSPEC.products.length) + "개 제품 페이지 (2027-01-02 조회)";
+    }
+
+    var renderKTabs = function () {
+      if (!klTabs) return;
+      var counts = { all: KSPEC.products.length };
+      KSPEC.products.forEach(function (p) { counts[p.cat] = (counts[p.cat] || 0) + 1; });
+      var html = '<button type="button" class="filter' + (klState.cat === "all" ? " is-active" : "") + '" data-kc-cat="all" aria-pressed="' + (klState.cat === "all") + '">전체 <span class="filter-count">' + counts.all + "</span></button>";
+      (KSPEC.categories || []).forEach(function (c) {
+        if (!counts[c.id]) return;
+        var active = klState.cat === c.id;
+        html += '<button type="button" class="filter' + (active ? " is-active" : "") + '" data-kc-cat="' + protechEsc(c.id) + '" aria-pressed="' + active + '">' + protechEsc(c.tab || c.name) + ' <span class="filter-count">' + counts[c.id] + "</span></button>";
+      });
+      klTabs.innerHTML = html;
+    };
+
+    var renderKGrid = function () {
+      if (!klGrid) return;
+      var list = KSPEC.products.filter(function (p) { return klState.cat === "all" || p.cat === klState.cat; });
+      klGrid.innerHTML = list.map(function (p) {
+        var catName = p.catName || (K_CATS[p.cat] || {}).name || "";
+        var models = p.models.map(function (m) { return m.n; }).join(" · ");
+        var modelLine = "";
+        if (p.models.length > 1) modelLine = models;
+        else if (models && models !== p.name) modelLine = "사양표 모델명 " + models;
+        return (
+          '<button type="button" class="pc-card" data-koreana-id="' + protechEsc(p.id) + '" aria-haspopup="dialog" aria-controls="koreana-modal">' +
+          '<span class="pc-thumb"><img src="' + protechEsc(p.img.src) + '" width="' + p.img.w + '" height="' + p.img.h + '" alt="' + protechEsc(p.alt || ("코리아나용접기 " + p.name + " 공식 제품 사진")) + '" loading="lazy" decoding="async" /></span>' +
+          '<span class="pc-body">' +
+          '<span class="pc-cat">' + protechEsc(catName) + "</span>" +
+          '<strong class="pc-name">' + protechEsc(p.name) + "</strong>" +
+          (modelLine ? '<span class="pc-models">' + protechEsc(modelLine) + "</span>" : "") +
+          (p.lead ? '<span class="pc-lead">' + protechEsc(p.lead) + "</span>" : "") +
+          '<span class="pc-more">공식 제원 보기' + (p.rows && p.rows.length ? " · " + (p.rows.filter(function (r) { return r.l; }).length) + "개 항목" : " · 사양표 없음") + "</span>" +
+          "</span></button>"
+        );
+      }).join("");
+      if (klStatus) {
+        var activeCat = klState.cat === "all" ? "" : ((K_CATS[klState.cat] || {}).name || "");
+        klStatus.textContent = (activeCat ? activeCat + " · " : "") + list.length + "개 제품 페이지를 보고 있습니다.";
+      }
+      var btns = klTabs ? klTabs.querySelectorAll("[data-kc-cat]") : [];
+      for (var i = 0; i < btns.length; i++) {
+        var on = btns[i].getAttribute("data-kc-cat") === klState.cat;
+        btns[i].classList.toggle("is-active", on);
+        btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+      }
+    };
+
+    if (klTabs) {
+      klTabs.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-kc-cat]");
+        if (!b) return;
+        klState.cat = b.getAttribute("data-kc-cat") || "all";
+        renderKTabs();
+        renderKGrid();
+      });
+    }
+    if (klGrid) {
+      klGrid.addEventListener("click", function (e) {
+        var card = e.target.closest("[data-koreana-id]");
+        if (!card) return;
+        openKoreanaById(card.getAttribute("data-koreana-id"), card);
+      });
+    }
+    renderKTabs();
+    renderKGrid();
+  }
 })();
