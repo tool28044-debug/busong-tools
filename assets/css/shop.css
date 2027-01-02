@@ -620,6 +620,215 @@
   color: var(--ink-3);
 }
 
+/* --------------------------------------------------------------------------
+   콤프레셔 브랜드 → 마력수 2단계 확장 메뉴 (에어·유압 관련 > 콤프레셔)
+   -------------------------------------------------------------------------- */
+.shop-comp-caret {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-left: 2px;
+  vertical-align: middle;
+  border-left: 3.5px solid transparent;
+  border-right: 3.5px solid transparent;
+  border-top: 4.5px solid currentColor;
+  opacity: 0.6;
+  transition: transform 0.15s ease;
+}
+.shop-flyout-parent[aria-expanded="true"] .shop-comp-caret,
+.shop-subchip-parent[aria-expanded="true"] .shop-comp-caret {
+  transform: rotate(180deg);
+  opacity: 0.95;
+}
+.shop-comp-panel {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-top: 2px;
+  padding: 8px 10px 10px;
+  border: 1px solid #cfe0ef;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f6fbff 0%, #edf5fc 100%);
+  animation: shopCompIn 0.18s ease-out;
+}
+/* PC 플라이아웃: 콤프레셔 확장 메뉴가 열리면 하위 분류 목록 대신 그 자리를 차지한다 */
+.shop-flyout-card.has-comp-open {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.shop-flyout-card.has-comp-open .shop-flyout-list {
+  display: none;
+}
+.shop-flyout-card > .shop-comp-panel {
+  margin: 10px 14px 4px;
+}
+.shop-comp-tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.shop-comp-all {
+  flex: none;
+  min-height: 26px;
+  padding: 2px 9px;
+  border: 1px solid #b9d3e9;
+  border-radius: 999px;
+  background: #eaf5fd;
+  color: var(--blue-dark);
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.shop-comp-all:hover {
+  border-color: var(--blue);
+  background: #dceefb;
+}
+.shop-comp-panel[hidden] {
+  display: none;
+}
+@keyframes shopCompIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.shop-comp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.shop-comp-title {
+  min-width: 0;
+  font-size: 0.86rem;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  color: #14364f;
+}
+.shop-comp-title span {
+  margin-left: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-3);
+}
+.shop-comp-close {
+  flex: none;
+  min-height: 26px;
+  padding: 2px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--ink-2);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.shop-comp-close:hover {
+  border-color: var(--blue);
+  color: var(--blue-dark);
+}
+.shop-comp-companies {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.shop-comp-co {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 3px 9px;
+  border: 1px solid #d3e2f0;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #263a4e;
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: left;
+  word-break: keep-all;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.shop-comp-co:hover,
+.shop-comp-co.is-preview {
+  border-color: var(--blue);
+  background: #eaf5fd;
+  color: var(--blue-dark);
+}
+.shop-comp-co.is-active {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #ffffff;
+}
+.shop-comp-co.is-active .shop-comp-num {
+  color: #dceefb;
+}
+.shop-comp-num {
+  flex: none;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--ink-3);
+}
+.shop-comp-hps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed #c8dbec;
+}
+.shop-comp-hp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 29px;
+  padding: 2px 8px;
+  border: 1px solid #d3e2f0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #263a4e;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.shop-comp-hp:hover {
+  border-color: var(--blue);
+  background: #f2f8fd;
+  color: var(--blue-dark);
+}
+.shop-comp-hp.is-active {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #ffffff;
+}
+.shop-comp-hp.is-active .shop-comp-num {
+  color: #dceefb;
+}
+.shop-comp-co:focus-visible,
+.shop-comp-hp:focus-visible,
+.shop-comp-close:focus-visible,
+.shop-comp-all:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+.shop-comp-hint {
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+
 /* 모바일 — 대분류를 탭하면 가로 스크롤 영역 바로 아래에 펼쳐지는 하위 중분류 칩 바 */
 .shop-subbar[hidden] {
   display: none;
@@ -719,6 +928,22 @@
 @media (max-width: 760px) {
   .shop-flyout {
     display: none !important;
+  }
+  .shop-subbar .shop-comp-panel {
+    margin-top: 10px;
+    padding: 10px 10px 12px;
+  }
+  .shop-subbar .shop-comp-companies {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shop-subbar .shop-comp-hps {
+    max-height: 30vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  .shop-subbar .shop-comp-hp {
+    white-space: normal;
   }
 }
 
@@ -1679,6 +1904,7 @@
   .product-card,
   .product-thumb img,
   .shop-flyout-card,
+  .shop-comp-panel,
   .cart-modal[open],
   .toast {
     transition: none !important;

@@ -100,6 +100,89 @@
     productByCode[p.code] = p;
   });
 
+  /* ---------- 사장님 선정 메인 노출 12종 (전체 기본 화면 맨 앞 고정) ---------- */
+  var PINNED_CODES = [
+    "A000000138", "A000000131", "A000003322", "A000003549", "A000001944", "A000001964",
+    "A000000385", "A000000382", "A000003618", "A000003786", "CT-W706-4007", "CT-W744-1774"
+  ];
+  var pinnedOrder = {};
+  PINNED_CODES.forEach(function (code, i) { pinnedOrder[code] = i; });
+
+  /* ---------- 콤프레셔 브랜드·마력수 분류 (에어·유압 관련 > 콤프레셔) ----------
+     shop-data.js 의 콤프레셔 상품에는 cbrand(브랜드 묶음)와 hp(마력수)가 붙어 있다.
+     (예: 서원 / 3.5HP · 엔진형 · 오일/기타) 값이 없는 상품은 브랜드·이름으로 추정한다. */
+  var COMP_CAT = "10000000";
+  var COMP_SUB = "콤프레셔";
+  var COMP_COMPANY_ORDER = ["서원", "유나이티드", "계양", "AIRTECH", "UDT", "에어유니트"];
+  var COMP_HP_TAIL_ORDER = ["엔진형", "오일/기타", "기타/모델별", "이스텍", "진영"];
+  function guessCompHp(p) {
+    var name = String(p.name || "");
+    if (/엔진/.test(name)) return "엔진형";
+    if (/콤프레셔\s*오일/.test(name)) return "오일/기타";
+    var m = name.match(/(\d+\/\d+|\d+(?:\.\d+)?)\s*(?:HP|마력)/i);
+    return m ? m[1].toUpperCase() + "HP" : "기타/모델별";
+  }
+  function compInfoOf(p) {
+    if (!p || p.cat !== COMP_CAT || p.sub !== COMP_SUB) return null;
+    var company = p.cbrand || "";
+    if (!company) {
+      var b = String(p.brand || "");
+      if (/^서원/.test(b)) company = "서원";
+      else if (/^유나이티드/.test(b)) company = "유나이티드";
+      else if (/^계양/.test(b)) company = "계양";
+      else if (b === "AIRTECH") company = "AIRTECH";
+      else if (b === "UDT") company = "UDT";
+      else if (b === "이스텍" || b === "진영") company = "에어유니트";
+      else company = "기타";
+    }
+    var hp = p.hp || "";
+    if (!hp) hp = company === "에어유니트" ? String(p.brand || "기타") : guessCompHp(p);
+    return { company: company, hp: hp };
+  }
+  function hpNumber(label) {
+    var s = String(label || "");
+    var m = s.match(/^(\d+)\s*\/\s*(\d+)\s*HP$/i);
+    if (m) return parseInt(m[1], 10) / parseInt(m[2], 10);
+    m = s.match(/^(\d+(?:\.\d+)?)\s*HP$/i);
+    if (m) return parseFloat(m[1]);
+    return null;
+  }
+  function compareHpGroup(a, b) {
+    var av = hpNumber(a.name), bv = hpNumber(b.name);
+    if (av != null && bv != null) return av - bv;
+    if (av != null) return -1;
+    if (bv != null) return 1;
+    var ai = COMP_HP_TAIL_ORDER.indexOf(a.name), bi = COMP_HP_TAIL_ORDER.indexOf(b.name);
+    if (ai === -1) ai = 99;
+    if (bi === -1) bi = 99;
+    if (ai !== bi) return ai - bi;
+    return a.name.localeCompare(b.name, "ko");
+  }
+  var compTree = { total: 0, companies: [], byCompany: {} };
+  (function buildCompTree() {
+    var map = {};
+    DATA.products.forEach(function (p) {
+      var ci = compInfoOf(p);
+      if (!ci) return;
+      p._comp = ci;
+      var co = map[ci.company];
+      if (!co) co = map[ci.company] = { name: ci.company, count: 0, hpMap: {}, hps: [] };
+      co.count += 1;
+      if (!co.hpMap[ci.hp]) { co.hpMap[ci.hp] = { name: ci.hp, count: 0 }; co.hps.push(co.hpMap[ci.hp]); }
+      co.hpMap[ci.hp].count += 1;
+      compTree.total += 1;
+    });
+    var order = COMP_COMPANY_ORDER.slice();
+    Object.keys(map).forEach(function (k) { if (order.indexOf(k) === -1) order.push(k); });
+    order.forEach(function (name) {
+      var co = map[name];
+      if (!co) return;
+      co.hps.sort(compareHpGroup);
+      compTree.companies.push(co);
+      compTree.byCompany[name] = co;
+    });
+  })();
+
   /* ---------- 공식 제원 데이터 ----------
      - (주)프로테크산업: assets/data/protech-specs.js (window.PROTECH_SPECS)
      - 코리아나용접기: assets/data/koreana-specs.js (window.KOREANA_SPECS)
@@ -107,6 +190,7 @@
      - 월드웰((주)월드웰): assets/data/worldwell-specs.js (window.WORLDWELL_SPECS)
      - (주)위더스(WITHUS·제이식 JASIC): assets/data/withus-specs.js (window.WITHUS_SPECS)
      - 마끼다코리아(전동공구 718종): assets/data/makita-specs.js (window.MAKITA_SPECS)
+     - 서원콤프레샤(주)(이동용 콤프레샤 53종): assets/data/seowon-specs.js (window.SEOWON_SPECS)
      어느 쪽이든 공식 제원이 연결된 상품은 '공식 제원' 배지가 붙고, 상세 팝업에 특징·표준사양표·공식 출처가 표시된다.
      쇼핑몰 모델명과 공식 모델명이 달라 같은 계열 제원표를 참고로 보여주는 상품은 '공식 계열 제원' 배지가 붙는다.
      마끼다코리아 공식 홈페이지에 단종으로 표시된 제품에는 '단종' 배지와 안내가 붙는다. */
@@ -154,7 +238,8 @@
     [window.ASEA_SPECS || null, "asea"],
     [window.WORLDWELL_SPECS || null, "worldwell"],
     [window.WITHUS_SPECS || null, "withus"],
-    [window.MAKITA_SPECS || null, "makita"]
+    [window.MAKITA_SPECS || null, "makita"],
+    [window.SEOWON_SPECS || null, "seowon"]
   ].forEach(function (pair) {
     var d = pair[0];
     if (!d || !Array.isArray(d.products)) return;
@@ -253,7 +338,7 @@
   var cartClear = document.getElementById("cart-clear");
   var toastEl = document.getElementById("toast");
 
-  var state = { q: "", cat: "all", sub: "", featuredOnly: false, shown: 0, cart: {} };
+  var state = { q: "", cat: "all", sub: "", cbrand: "", hp: "", featuredOnly: false, shown: 0, cart: {} };
   var currentList = [];
   var currentProduct = null;
 
@@ -268,6 +353,14 @@
     if (state.cat !== "all" && subParam && subsByCat[state.cat] && subsByCat[state.cat].map[subParam]) {
       state.sub = subParam;
     }
+    if (state.cat === COMP_CAT && state.sub === COMP_SUB) {
+      var cbParam = params.get("cbrand") || "";
+      if (cbParam && compTree.byCompany[cbParam]) {
+        state.cbrand = cbParam;
+        var hpParam = params.get("hp") || "";
+        if (hpParam && compTree.byCompany[cbParam].hpMap[hpParam]) state.hp = hpParam;
+      }
+    }
     state.featuredOnly = params.get("photos") === "1";
   }
 
@@ -277,6 +370,13 @@
       if (state.q.trim()) u.searchParams.set("q", state.q.trim()); else u.searchParams.delete("q");
       if (state.cat !== "all") u.searchParams.set("cat", state.cat); else u.searchParams.delete("cat");
       if (state.cat !== "all" && state.sub) u.searchParams.set("sub", state.sub); else u.searchParams.delete("sub");
+      if (state.cat === COMP_CAT && state.sub === COMP_SUB && state.cbrand) {
+        u.searchParams.set("cbrand", state.cbrand);
+        if (state.hp) u.searchParams.set("hp", state.hp); else u.searchParams.delete("hp");
+      } else {
+        u.searchParams.delete("cbrand");
+        u.searchParams.delete("hp");
+      }
       if (state.featuredOnly) u.searchParams.set("photos", "1"); else u.searchParams.delete("photos");
       u.searchParams.delete("code");
       window.history.replaceState(null, "", u.pathname + (u.search ? u.search : "") + u.hash);
@@ -706,6 +806,110 @@
     }
   }
 
+  /* ---------- 콤프레셔 2단계 확장 메뉴 (브랜드 → 마력수) ---------- */
+  var compOpen = false;
+  var compPreview = null;
+  var compCollapseTimer = null;
+  var flyoutBtn = null;
+  var lastMouseX = null;
+  var lastMouseY = null;
+
+  function compHeadHtml() {
+    return '<div class="shop-comp-head">' +
+      '<p class="shop-comp-title">콤프레셔 브랜드 · 마력수 <span>총 ' + fmt(compTree.total) + '종</span></p>' +
+      '<div class="shop-comp-tools">' +
+        '<button type="button" class="shop-comp-all" data-comp-all aria-label="콤프레셔 전체 보기">콤프레셔 전체</button>' +
+        '<button type="button" class="shop-comp-close" data-comp-close aria-label="콤프레셔 브랜드·마력수 메뉴 접기">접기</button>' +
+      '</div>' +
+    '</div>';
+  }
+  function compCompaniesHtml() {
+    var html = '<div class="shop-comp-companies" role="group" aria-label="콤프레셔 브랜드">';
+    compTree.companies.forEach(function (co) {
+      var active = state.cbrand === co.name;
+      html += '<button type="button" class="shop-comp-co' + (active ? ' is-active' : '') + '" data-comp-co="' + esc(co.name) + '" aria-pressed="' + (active ? 'true' : 'false') + '" aria-expanded="false">' +
+        '<span class="shop-comp-co-name">' + esc(co.name) + '</span><span class="shop-comp-num">' + fmt(co.count) + '</span>' +
+      '</button>';
+    });
+    html += '</div>';
+    return html;
+  }
+  function compHpsInnerHtml(companyName) {
+    var co = companyName ? compTree.byCompany[companyName] : null;
+    if (!co) return '<p class="shop-comp-hint">브랜드에 마우스를 올리거나 눌러 마력수별로 좁혀 보세요.</p>';
+    var allActive = state.cbrand === co.name && !state.hp;
+    var html = '<button type="button" class="shop-comp-hp' + (allActive ? ' is-active' : '') + '" data-comp-hp="" aria-pressed="' + (allActive ? 'true' : 'false') + '">' +
+      '<span>' + esc(co.name) + ' 전체</span><span class="shop-comp-num">' + fmt(co.count) + '</span></button>';
+    co.hps.forEach(function (h) {
+      var active = state.cbrand === co.name && state.hp === h.name;
+      html += '<button type="button" class="shop-comp-hp' + (active ? ' is-active' : '') + '" data-comp-hp="' + esc(h.name) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' +
+        '<span>' + esc(h.name) + '</span><span class="shop-comp-num">' + fmt(h.count) + '</span></button>';
+    });
+    return html;
+  }
+  function ensureCompPanelShell(panel) {
+    if (panel.getAttribute("data-comp-ready") === "1") return;
+    panel.innerHTML = compHeadHtml() + compCompaniesHtml() + '<div data-comp-hps-slot></div>';
+    panel.setAttribute("data-comp-ready", "1");
+  }
+  function updateCompPanels() {
+    var panels = document.querySelectorAll("[data-comp-panel]");
+    if (!panels.length) return;
+    if (compPreview && !compTree.byCompany[compPreview]) compPreview = null;
+    if (!compPreview && state.cbrand && compTree.byCompany[state.cbrand]) compPreview = state.cbrand;
+    for (var i = 0; i < panels.length; i++) {
+      var panel = panels[i];
+      if (!compOpen) { panel.hidden = true; continue; }
+      ensureCompPanelShell(panel);
+      panel.hidden = false;
+      var cos = panel.querySelectorAll("[data-comp-co]");
+      for (var j = 0; j < cos.length; j++) {
+        var name = cos[j].getAttribute("data-comp-co");
+        var active = state.cbrand === name;
+        cos[j].classList.toggle("is-active", active);
+        cos[j].setAttribute("aria-pressed", active ? "true" : "false");
+        var pv = compPreview === name;
+        cos[j].classList.toggle("is-preview", pv);
+        cos[j].setAttribute("aria-expanded", pv ? "true" : "false");
+      }
+      var slot = panel.querySelector("[data-comp-hps-slot]");
+      if (slot) {
+        var key = compPreview || "";
+        if (slot.getAttribute("data-comp-for") !== key) {
+          slot.innerHTML = '<div class="shop-comp-hps" role="group" aria-label="' + esc((compPreview || "콤프레셔") + " 마력수") + '">' + compHpsInnerHtml(compPreview) + '</div>';
+          slot.setAttribute("data-comp-for", key);
+        } else {
+          var hps = slot.querySelectorAll("[data-comp-hp]");
+          for (var k = 0; k < hps.length; k++) {
+            var hv = hps[k].getAttribute("data-comp-hp") || "";
+            var ha = state.cbrand === compPreview && (state.hp || "") === hv;
+            hps[k].classList.toggle("is-active", ha);
+            hps[k].setAttribute("aria-pressed", ha ? "true" : "false");
+          }
+        }
+      }
+      var parent = panel.parentNode ? panel.parentNode.querySelector("[data-comp-parent]") : null;
+      if (parent) parent.setAttribute("aria-expanded", compOpen ? "true" : "false");
+      var card = panel.getAttribute("data-comp-scope") === "flyout" && panel.parentNode ? panel.parentNode : null;
+      if (card && card.classList && card.classList.contains("shop-flyout-card")) {
+        card.classList.toggle("has-comp-open", compOpen);
+      }
+    }
+  }
+  function repositionFlyout() {
+    if (flyoutBtn && flyoutEl && !flyoutEl.hidden) positionFlyout(flyoutBtn);
+  }
+  function setCompPreview(name) {
+    if (name && !compTree.byCompany[name]) return;
+    if (compPreview === name) return;
+    compPreview = name;
+    updateCompPanels();
+    repositionFlyout();
+  }
+  function cancelCompCollapse() {
+    if (compCollapseTimer) { window.clearTimeout(compCollapseTimer); compCollapseTimer = null; }
+  }
+
   /* ---------- 하위 분류 패널(PC 호버) · 칩 바(모바일 탭) ---------- */
   var flyoutCode = null;
   var subbarCode = null;
@@ -729,12 +933,17 @@
         '</button>';
     g.items.forEach(function (s) {
       var active = state.cat === code && state.sub === s.name;
-      html += '<button type="button" class="shop-flyout-item' + (active ? ' is-active' : '') + '" data-fly-cat="' + esc(code) + '" data-fly-sub="' + esc(s.name) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' +
-        '<span class="shop-flyout-name">' + esc(s.name) + '</span><span class="shop-flyout-num">' + fmt(s.count) + '</span>' +
+      var isCompParent = code === COMP_CAT && s.name === COMP_SUB;
+      html += '<button type="button" class="shop-flyout-item' + (active ? ' is-active' : '') + (isCompParent ? ' shop-flyout-parent' : '') + '" data-fly-cat="' + esc(code) + '" data-fly-sub="' + esc(s.name) + '"' +
+        (isCompParent ? ' data-comp-parent="1" aria-haspopup="true" aria-expanded="false"' : '') + ' aria-pressed="' + (active ? 'true' : 'false') + '">' +
+        '<span class="shop-flyout-name">' + esc(s.name) + '</span><span class="shop-flyout-num">' + fmt(s.count) + (isCompParent ? ' <i class="shop-comp-caret" aria-hidden="true"></i>' : '') + '</span>' +
       '</button>';
     });
-    html += '</div>' +
-      '<p class="shop-flyout-hint">하위 분류를 누르면 그 분류의 상품만 바로 보입니다.</p>' +
+    html += '</div>';
+    if (code === COMP_CAT) {
+      html += '<div class="shop-comp-panel" data-comp-panel data-comp-scope="flyout" hidden></div>';
+    }
+    html += '<p class="shop-flyout-hint">하위 분류를 누르면 그 분류의 상품만 바로 보입니다. 콤프레셔는 브랜드 → 마력수까지 확장됩니다.</p>' +
     '</div>';
     return html;
   }
@@ -789,9 +998,24 @@
     var b = btn || (catsEl ? catsEl.querySelector('[data-cat="' + code + '"]') : null);
     if (!b) return;
     flyoutCode = code;
+    flyoutBtn = b;
+    lastMouseX = null;
+    lastMouseY = null;
     flyoutEl.innerHTML = flyoutHtml(code);
     flyoutEl.setAttribute("aria-label", g.name + " 하위 분류");
     flyoutEl.hidden = false;
+    if (code === COMP_CAT) {
+      if (state.cat === COMP_CAT && state.sub === COMP_SUB) {
+        compOpen = true;
+        if (!compPreview) compPreview = state.cbrand || null;
+      } else {
+        compOpen = false;
+      }
+      updateCompPanels();
+    } else {
+      compOpen = false;
+      compPreview = null;
+    }
     positionFlyout(b);
     updateCatButtons();
   }
@@ -799,6 +1023,10 @@
   function closeFlyout(immediate) {
     if (openTimer) { window.clearTimeout(openTimer); openTimer = null; }
     if (immediate && closeTimer) { window.clearTimeout(closeTimer); closeTimer = null; }
+    cancelCompCollapse();
+    compOpen = false;
+    compPreview = null;
+    flyoutBtn = null;
     if (!flyoutEl || flyoutEl.hidden) { flyoutCode = null; return; }
     flyoutEl.hidden = true;
     flyoutEl.innerHTML = "";
@@ -840,9 +1068,13 @@
         '<button type="button" class="shop-subchip' + (allActive ? ' is-active' : '') + '" data-sub="" aria-pressed="' + (allActive ? 'true' : 'false') + '">전체 <span>' + fmt(g.count) + '</span></button>';
     g.items.forEach(function (s) {
       var active = state.cat === code && state.sub === s.name;
-      html += '<button type="button" class="shop-subchip' + (active ? ' is-active' : '') + '" data-sub="' + esc(s.name) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' + esc(s.name) + ' <span>' + fmt(s.count) + '</span></button>';
+      var isCompParent = code === COMP_CAT && s.name === COMP_SUB;
+      html += '<button type="button" class="shop-subchip' + (active ? ' is-active' : '') + (isCompParent ? ' shop-subchip-parent' : '') + '" data-sub="' + esc(s.name) + '" aria-pressed="' + (active ? 'true' : 'false') + '"' + (isCompParent ? ' data-comp-parent="1" aria-expanded="false"' : '') + '>' + esc(s.name) + ' <span>' + fmt(s.count) + '</span>' + (isCompParent ? ' <i class="shop-comp-caret" aria-hidden="true"></i>' : '') + '</button>';
     });
     html += '</div>';
+    if (code === COMP_CAT) {
+      html += '<div class="shop-comp-panel" data-comp-panel data-comp-scope="subbar" hidden></div>';
+    }
     return html;
   }
 
@@ -854,10 +1086,18 @@
     subbarEl.innerHTML = subbarHtml(code);
     subbarEl.setAttribute("aria-label", g.name + " 하위 분류");
     subbarEl.hidden = false;
+    if (code === COMP_CAT && state.sub === COMP_SUB) {
+      compOpen = true;
+      if (!compPreview) compPreview = state.cbrand || null;
+    }
+    updateCompPanels();
     updateCatButtons();
   }
 
   function closeSubbar() {
+    cancelCompCollapse();
+    compOpen = false;
+    compPreview = null;
     if (!subbarEl || subbarEl.hidden) { subbarCode = null; return; }
     subbarEl.hidden = true;
     subbarEl.innerHTML = "";
@@ -890,24 +1130,58 @@
     if (nextCat === "all" || !subsByCat[nextCat] || !subsByCat[nextCat].map[nextSub]) nextSub = "";
     state.cat = nextCat;
     state.sub = nextCat === "all" ? "" : nextSub;
+    state.cbrand = "";
+    state.hp = "";
+    compOpen = false;
+    compPreview = null;
+    cancelCompCollapse();
+    applyFilters();
+    syncUrl();
+  }
+
+  /* 콤프레셔 브랜드(회사) / 마력수 필터 — cat=10000000&sub=콤프레셔&cbrand=서원&hp=3.5HP */
+  function selectComp(company, hp) {
+    if (company && !compTree.byCompany[company]) company = "";
+    state.cat = COMP_CAT;
+    state.sub = COMP_SUB;
+    state.cbrand = company || "";
+    state.hp = (company && hp && compTree.byCompany[company].hpMap[hp]) ? hp : "";
     applyFilters();
     syncUrl();
   }
 
   /* ---------- 필터·목록 ---------- */
+  function isDefaultView() {
+    return state.cat === "all" && !state.sub && !String(state.q || "").trim() && !state.featuredOnly && !state.cbrand && !state.hp;
+  }
   function getFiltered() {
     var tokens = String(state.q || "").trim().split(/\s+/).map(norm).filter(Boolean);
+    var compFilter = state.cat === COMP_CAT && state.sub === COMP_SUB && (state.cbrand || state.hp);
     var out = [];
     for (var i = 0; i < DATA.products.length; i++) {
       var p = DATA.products[i];
       if (state.cat !== "all" && p.cat !== state.cat) continue;
       if (state.sub && p.sub !== state.sub) continue;
+      if (compFilter) {
+        if (state.cbrand && (!p._comp || p._comp.company !== state.cbrand)) continue;
+        if (state.hp && (!p._comp || p._comp.hp !== state.hp)) continue;
+      }
       if (state.featuredOnly && !p.featured) continue;
       var ok = true;
       for (var j = 0; j < tokens.length; j++) {
         if (p._hay.indexOf(tokens[j]) === -1) { ok = false; break; }
       }
       if (ok) out.push(p);
+    }
+    /* 전체 기본 화면에서만 사장님 선정 12종을 정해진 순서로 맨 앞에 고정 */
+    if (isDefaultView()) {
+      var pinned = [], rest = [];
+      for (var k = 0; k < out.length; k++) {
+        if (Object.prototype.hasOwnProperty.call(pinnedOrder, out[k].code)) pinned.push(out[k]);
+        else rest.push(out[k]);
+      }
+      pinned.sort(function (a, b) { return pinnedOrder[a.code] - pinnedOrder[b.code]; });
+      out = pinned.concat(rest);
     }
     return out;
   }
@@ -942,6 +1216,8 @@
     var total = currentList.length;
     var catName = state.cat !== "all" && catByCode[state.cat] ? catByCode[state.cat].name : "";
     var loc = catName ? catName + (state.sub ? " > " + state.sub : "") : "";
+    if (state.cbrand) loc += " > " + state.cbrand;
+    if (state.hp) loc += " > " + state.hp;
     var parts = [];
     if (loc) parts.push(loc);
     if (state.q.trim()) parts.push('검색어 “' + state.q.trim() + '”');
@@ -951,7 +1227,7 @@
         ? parts.join(" · ") + " · " + fmt(total) + "종"
         : "전체 " + fmt(total) + "종을 보고 있습니다.";
     }
-    var hasCat = state.cat !== "all" || !!state.sub;
+    var hasCat = state.cat !== "all" || !!state.sub || !!state.cbrand || !!state.hp;
     var hasOther = !!state.q.trim() || state.featuredOnly;
     if (resetBtn) {
       resetBtn.hidden = !(hasCat || hasOther);
@@ -990,6 +1266,7 @@
       else syncSubbar();
     }
     syncFlyout();
+    updateCompPanels();
     if (qClear) qClear.hidden = !qInput.value;
   }
 
@@ -997,6 +1274,8 @@
     state.q = "";
     state.cat = "all";
     state.sub = "";
+    state.cbrand = "";
+    state.hp = "";
     state.featuredOnly = false;
     if (qInput) qInput.value = "";
     if (featuredInput) featuredInput.checked = false;
@@ -1152,16 +1431,127 @@
     flyoutEl.addEventListener("mouseenter", function () {
       if (closeTimer) { window.clearTimeout(closeTimer); closeTimer = null; }
       if (openTimer) { window.clearTimeout(openTimer); openTimer = null; }
+      cancelCompCollapse();
     });
     flyoutEl.addEventListener("mouseleave", function () {
       if (!isHoverMode()) return;
+      cancelCompCollapse();
       scheduleCloseFlyout(160);
     });
+    /* PC 호버: 콤프레셔에 마우스를 올리면 브랜드 → 마력수 확장 메뉴가 펼쳐진다 */
+    flyoutEl.addEventListener("mouseover", function (e) {
+      if (!isHoverMode()) return;
+      cancelCompCollapse();
+      var samePos = e.clientX === lastMouseX && e.clientY === lastMouseY;
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+      var parentHit = e.target.closest("[data-comp-parent]");
+      var panelHit = e.target.closest("[data-comp-panel]");
+      if (parentHit || panelHit) {
+        var changed = false;
+        if (!compOpen) {
+          compOpen = true;
+          if (!compPreview) compPreview = state.cbrand || null;
+          changed = true;
+        }
+        var coHit = e.target.closest("[data-comp-co]");
+        if (coHit && !samePos) {
+          var coName = coHit.getAttribute("data-comp-co");
+          if (compPreview !== coName) { compPreview = coName; changed = true; }
+        }
+        if (changed) { updateCompPanels(); repositionFlyout(); }
+        return;
+      }
+      if (e.target.closest(".shop-flyout-item") && compOpen && state.sub !== COMP_SUB) {
+        compCollapseTimer = window.setTimeout(function () {
+          compCollapseTimer = null;
+          compOpen = false;
+          updateCompPanels();
+          repositionFlyout();
+        }, 240);
+      }
+    });
+    /* 같은 브랜드 버튼 안에서도 마우스가 움직이면 그 브랜드의 마력수 목록을 보여준다 */
+    flyoutEl.addEventListener("mousemove", function (e) {
+      if (!isHoverMode() || !compOpen) return;
+      var coHit = e.target.closest("[data-comp-co]");
+      if (!coHit) return;
+      var coName = coHit.getAttribute("data-comp-co");
+      if (compPreview === coName) return;
+      cancelCompCollapse();
+      compPreview = coName;
+      updateCompPanels();
+      repositionFlyout();
+    });
+    /* 키보드 접근: 콤프레셔·브랜드 버튼에 포커스가 가면 해당 단계를 펼친다 */
+    flyoutEl.addEventListener("focusin", function (e) {
+      if (e.target.closest("[data-comp-parent]")) {
+        if (!compOpen) {
+          compOpen = true;
+          if (!compPreview) compPreview = state.cbrand || null;
+          updateCompPanels();
+          repositionFlyout();
+        }
+        return;
+      }
+      var coHit = e.target.closest("[data-comp-co]");
+      if (coHit) {
+        if (!compOpen) compOpen = true;
+        setCompPreview(coHit.getAttribute("data-comp-co"));
+      }
+    });
     flyoutEl.addEventListener("click", function (e) {
+      if (e.target.closest("[data-comp-all]")) {
+        compOpen = true;
+        compPreview = null;
+        selectComp("", "");
+        updateCompPanels();
+        repositionFlyout();
+        return;
+      }
+      var compCo = e.target.closest("[data-comp-co]");
+      if (compCo) {
+        var coName = compCo.getAttribute("data-comp-co");
+        compOpen = true;
+        compPreview = coName;
+        selectComp(coName, "");
+        updateCompPanels();
+        repositionFlyout();
+        return;
+      }
+      var compHp = e.target.closest("[data-comp-hp]");
+      if (compHp) {
+        var hpName = compHp.getAttribute("data-comp-hp") || "";
+        var coForHp = compPreview || state.cbrand;
+        if (coForHp) {
+          compOpen = true;
+          compPreview = coForHp;
+          selectComp(coForHp, hpName);
+          updateCompPanels();
+          repositionFlyout();
+        }
+        return;
+      }
+      if (e.target.closest("[data-comp-close]")) {
+        compOpen = false;
+        updateCompPanels();
+        repositionFlyout();
+        return;
+      }
       var item = e.target.closest("[data-fly-cat]");
       if (!item) return;
       var code = item.getAttribute("data-fly-cat");
       var sub = item.getAttribute("data-fly-sub") || "";
+      if (item.hasAttribute("data-comp-parent")) {
+        /* 콤프레셔: 전체를 보여주면서 브랜드·마력수 확장 메뉴를 열어 둔다 */
+        closeTimeout();
+        compPreview = state.cbrand || null;
+        selectCategory(code, sub);
+        compOpen = true;
+        updateCompPanels();
+        repositionFlyout();
+        return;
+      }
       closeTimeout();
       closeFlyout(true);
       selectCategory(code, sub);
@@ -1197,12 +1587,64 @@
         closeSubbar();
         return;
       }
+      if (e.target.closest("[data-comp-all]")) {
+        compOpen = true;
+        compPreview = null;
+        selectComp("", "");
+        updateCompPanels();
+        return;
+      }
+      var compCo = e.target.closest("[data-comp-co]");
+      if (compCo) {
+        var coName = compCo.getAttribute("data-comp-co");
+        compOpen = true;
+        compPreview = coName;
+        selectComp(coName, "");
+        updateCompPanels();
+        return;
+      }
+      var compHp = e.target.closest("[data-comp-hp]");
+      if (compHp) {
+        var hpName = compHp.getAttribute("data-comp-hp") || "";
+        var coForHp = compPreview || state.cbrand;
+        if (coForHp) {
+          compOpen = true;
+          compPreview = coForHp;
+          selectComp(coForHp, hpName);
+          updateCompPanels();
+        }
+        return;
+      }
+      if (e.target.closest("[data-comp-close]")) {
+        compOpen = false;
+        updateCompPanels();
+        return;
+      }
       var chip = e.target.closest("[data-sub]");
       if (!chip) return;
       var sub = chip.getAttribute("data-sub") || "";
       if (sub && !(subsByCat[state.cat] && subsByCat[state.cat].map[sub])) sub = "";
-      if ((state.sub || "") === sub) return;
+      var isComp = state.cat === COMP_CAT && sub === COMP_SUB;
+      if ((state.sub || "") === sub) {
+        if (isComp) {
+          /* 이미 선택된 콤프레셔 칩을 다시 누르면 브랜드·마력수 메뉴를 펼치거나 접는다 */
+          compOpen = !compOpen;
+          if (compOpen) compPreview = state.cbrand || compPreview || null;
+          updateCompPanels();
+        }
+        return;
+      }
       state.sub = sub;
+      state.cbrand = "";
+      state.hp = "";
+      cancelCompCollapse();
+      if (isComp) {
+        compOpen = true;
+        compPreview = null;
+      } else {
+        compOpen = false;
+        compPreview = null;
+      }
       applyFilters();
       syncUrl();
     });
