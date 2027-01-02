@@ -1,7 +1,8 @@
 /* 부송종합공구 — 상품 검색 · 견적 주문서 (shop.html) 바닐라 JS
    - 외부 라이브러리 없음
    - 상품 데이터: assets/data/shop-data.js (window.SHOP_DATA)
-   - 가격 정보는 데이터에 포함하지 않으며 모든 가격 표시는 "전화·문자 문의"
+   - 가격: 공개 판매가(p.price, 부가세 포함)가 있는 상품(크레텍 MIG용접봉 일부)만 판매가를 표시하고,
+     나머지 상품은 모두 "전화·문자 문의"로 표시한다.
 */
 (function () {
   "use strict";
@@ -60,6 +61,17 @@
   }
   function fmt(n) {
     return Number(n).toLocaleString("ko-KR");
+  }
+  /* 공개 판매가(p.price, 부가세 포함 정수)가 있는 상품만 판매가를 표시한다. 없으면 "전화·문자 문의". */
+  function hasPrice(p) {
+    return !!(p && typeof p.price === "number" && isFinite(p.price) && p.price > 0);
+  }
+  function priceNoteOf(p) {
+    return (p && p.priceNote) || "부가세 포함";
+  }
+  function priceValueHtml(p) {
+    if (!hasPrice(p)) return "<strong>전화 · 문자 문의</strong>";
+    return "<strong>" + fmt(p.price) + "원</strong><small class=\"price-vat\">" + esc(priceNoteOf(p)) + "</small>";
   }
   function norm(s) {
     return String(s == null ? "" : s)
@@ -176,6 +188,8 @@
   var pdAdd = document.getElementById("pd-add");
   var pdCall = document.getElementById("pd-call");
   var pdSms = document.getElementById("pd-sms");
+  var pdPrice = document.getElementById("pd-price");
+  var pdPriceVal = document.getElementById("pd-price-val");
 
   var cartDrawer = document.getElementById("cart-drawer");
   var cartFab = document.getElementById("cart-fab");
@@ -186,6 +200,7 @@
   var cartList = document.getElementById("cart-list");
   var cartOrder = document.getElementById("cart-order");
   var cartOrderCount = document.getElementById("cart-order-count");
+  var cartOrderTotal = document.getElementById("cart-order-total");
   var orderText = document.getElementById("order-text");
   var orderSms = document.getElementById("order-sms");
   var orderCall = document.getElementById("order-call");
@@ -289,13 +304,26 @@
 
   function buildOrderText(codes, totalQty) {
     var lines = ["[부송종합공구 주문·견적 문의]"];
+    var pricedTotal = 0;
+    var anyPriced = false;
     codes.forEach(function (code, idx) {
       var p = productByCode[code];
-      lines.push((idx + 1) + ". " + p.name + " [" + p.code + "] × " + state.cart[code] + "개");
+      var qty = state.cart[code];
+      var line = (idx + 1) + ". " + p.name + " [" + p.code + "] × " + qty + "개";
+      if (hasPrice(p)) {
+        anyPriced = true;
+        var lineTotal = p.price * qty;
+        pricedTotal += lineTotal;
+        line += " — " + fmt(lineTotal) + "원 (" + priceNoteOf(p) + (qty > 1 ? ", 1개 " + fmt(p.price) + "원" : "") + ")";
+      } else {
+        line += " — 가격 전화·문자 문의";
+      }
+      lines.push(line);
     });
     lines.push("");
     lines.push("총 " + codes.length + "품목 · " + fmt(totalQty) + "개");
-    lines.push("가격과 재고를 확인해 주세요.");
+    if (anyPriced) lines.push("가격 표시 품목 합계: " + fmt(pricedTotal) + "원 (부가세 포함)");
+    lines.push(anyPriced ? "그 외 품목의 가격과 재고는 확인해 주세요." : "가격과 재고를 확인해 주세요.");
     return lines.join("\n");
   }
 
@@ -303,12 +331,15 @@
     if (!cartList) return;
     var codes = Object.keys(state.cart);
     var totalQty = 0;
+    var pricedTotal = 0;
+    var anyPriced = false;
     var html = "";
     codes.forEach(function (code) {
       var p = productByCode[code];
       if (!p) return;
       var qty = state.cart[code];
       totalQty += qty;
+      if (hasPrice(p)) { anyPriced = true; pricedTotal += p.price * qty; }
       var thumb = p.thumb
         ? '<img src="' + esc(p.thumb) + '" alt="" width="68" height="68" loading="lazy" decoding="async" />'
         : '<span class="product-noimg"><svg class="icon" aria-hidden="true"><use href="#i-wrench"/></svg><span>사진 준비 중</span></span>';
@@ -318,6 +349,11 @@
           '<div class="cart-item-main">' +
             '<p class="cart-item-name">' + esc(p.name) + '</p>' +
             '<p class="cart-item-meta">' + esc(p.code) + (p.brand ? ' · ' + esc(p.brand) : '') + '</p>' +
+            '<p class="cart-item-price' + (hasPrice(p) ? ' has-price' : '') + '">' +
+              (hasPrice(p)
+                ? '가격 <strong>' + fmt(p.price) + '원</strong> <small class="price-vat">' + esc(priceNoteOf(p)) + '</small>'
+                : '가격 전화·문자 문의') +
+            '</p>' +
             '<div class="cart-item-controls">' +
               '<div class="qty-stepper" role="group" aria-label="' + esc(p.name) + ' 수량">' +
                 '<button type="button" class="qty-btn" data-qty-dec="' + esc(code) + '" aria-label="수량 줄이기"' + (qty <= 1 ? ' disabled' : '') + '>−</button>' +
@@ -336,6 +372,10 @@
     if (cartOrder) cartOrder.hidden = !has;
     if (cartClear) cartClear.disabled = !has;
     if (cartSummary) cartSummary.textContent = "총 " + codes.length + "품목 · " + fmt(totalQty) + "개";
+    if (cartOrderTotal) {
+      cartOrderTotal.hidden = !(has && anyPriced);
+      cartOrderTotal.textContent = has && anyPriced ? "가격 표시 품목 합계: " + fmt(pricedTotal) + "원 (부가세 포함)" : "";
+    }
 
     if (has) {
       var text = buildOrderText(codes, totalQty);
@@ -346,6 +386,7 @@
     } else {
       if (cartOrderCount) cartOrderCount.textContent = "";
       if (orderText) orderText.value = "";
+      if (cartOrderTotal) { cartOrderTotal.hidden = true; cartOrderTotal.textContent = ""; }
       if (orderSms) orderSms.href = "sms:" + PHONE_MOBILE;
     }
     if (gridEl) syncAddButtons();
@@ -369,10 +410,15 @@
   var pdNoteEl = document.getElementById("pd-note");
   var PD_NOTE_LEGACY = "옛 부송종합공구 홈페이지에 등록된 상품 자료입니다. 현재 재고·가격·취급 여부는 전화나 문자로 확인해 주세요.";
   var PD_NOTE_SPEC = "현재 재고·가격·취급 여부는 전화나 문자로 확인해 주세요.";
-  /* 규칙: 공식 제원(상세 업데이트 자료)이 붙은 상품은 앞으로 어느 제품이든 '옛 부송종합공구' 문구를 자동으로 빼고,
-     자료가 없는 상품만 기존 문구를 그대로 보여준다. 새 제원 자료가 추가되면 이 조건은 그대로 따라간다. */
+  var PD_NOTE_PRICED = "표시 가격은 부가세 포함 판매가입니다. 재고·취급 여부는 전화나 문자로 확인해 주세요.";
+  /* 규칙: 공식 제원(상세 업데이트 자료)이 붙은 상품과 새로 올린 업데이트 품목(source=cretec)은 앞으로 어느 제품이든
+     '옛 부송종합공구' 문구를 자동으로 빼고, 자료가 없는 상품만 기존 문구를 그대로 보여준다.
+     판매가가 표시되는 상품은 판매가 안내 문구를 보여준다. */
   function hasOfficialSpec(code) {
     return !!specInfoFor(code);
+  }
+  function isUpdatedProduct(p) {
+    return !!(p && (p.source === "cretec" || hasPrice(p) || hasOfficialSpec(p.code)));
   }
 
   function specTableHtml(sp, hlModel) {
@@ -454,8 +500,10 @@
 
   function renderProductSpec(p) {
     var info = specInfoFor(p.code);
-    /* 공식 제원이 붙은 상품이면 옛 홈페이지 언급 없이 안내 문구만 표시한다 (제원 자료 없는 상품은 기존 문구 유지) */
-    if (pdNoteEl) pdNoteEl.textContent = hasOfficialSpec(p.code) ? PD_NOTE_SPEC : PD_NOTE_LEGACY;
+    /* 공식 제원이 붙은 상품·새 업데이트 품목은 옛 홈페이지 언급 없이 안내 문구만 표시한다 (자료 없는 상품은 기존 문구 유지) */
+    if (pdNoteEl) {
+      pdNoteEl.textContent = hasPrice(p) ? PD_NOTE_PRICED : (isUpdatedProduct(p) ? PD_NOTE_SPEC : PD_NOTE_LEGACY);
+    }
     if (!pdSpecEl) return;
     if (!info) {
       pdSpecEl.hidden = true;
@@ -529,9 +577,13 @@
         ? '<img src="' + esc(p.thumb) + '" alt="' + esc(pdAlt) + '" width="400" height="400" />' + (p.credit ? '<p class="pd-photo-credit">사진: ' + esc(p.credit) + '</p>' : '')
         : '<span class="product-noimg"><svg class="icon" aria-hidden="true"><use href="#i-wrench"/></svg><span>사진 준비 중</span></span>';
     }
+    if (pdPrice) pdPrice.classList.toggle("has-price", hasPrice(p));
+    if (pdPriceVal) pdPriceVal.innerHTML = priceValueHtml(p);
     if (pdCall) pdCall.href = "tel:" + PHONE_STORE;
     if (pdSms) {
-      var smsText = "[부송종합공구 문의] " + p.name + " [" + p.code + "] 1개\n가격과 재고를 확인해 주세요.";
+      var smsText = hasPrice(p)
+        ? "[부송종합공구 문의] " + p.name + " [" + p.code + "] 1개\n판매가 " + fmt(p.price) + "원 (" + priceNoteOf(p) + ")\n재고 확인 부탁드립니다."
+        : "[부송종합공구 문의] " + p.name + " [" + p.code + "] 1개\n가격과 재고를 확인해 주세요.";
       pdSms.href = "sms:" + PHONE_MOBILE + "?body=" + encodeURIComponent(smsText);
     }
     renderProductSpec(p);
@@ -828,7 +880,9 @@
         '<p class="product-brand">' + esc(p.brand || '브랜드 미표기') + specFlagHtml(p.code) + '</p>' +
         '<h3 class="product-name"><button type="button" class="product-name-btn" data-open-code="' + esc(p.code) + '">' + esc(p.name) + '</button></h3>' +
         '<p class="product-code">상품코드 <strong>' + esc(p.code) + '</strong></p>' +
-        '<p class="product-price"><span>가격</span><strong>전화·문자 문의</strong></p>' +
+        (hasPrice(p)
+          ? '<p class="product-price has-price"><span>가격</span><span class="price-val">' + priceValueHtml(p) + '</span></p>'
+          : '<p class="product-price"><span>가격</span><strong>전화·문자 문의</strong></p>') +
         '<div class="product-actions">' +
           '<button type="button" class="btn-card-add' + (inCart ? ' is-in-cart' : '') + '" data-add-code="' + esc(p.code) + '">' + (inCart ? '장바구니 담김 ✓' : '장바구니 담기') + '</button>' +
           '<button type="button" class="btn-card-detail" data-open-code="' + esc(p.code) + '">상세</button>' +

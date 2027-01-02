@@ -1994,3 +1994,73 @@
   line-height: 1.55;
   color: var(--ink-2);
 }
+
+/* 공개 판매가 표시 (부가세 포함) — 판매가가 있는 용접봉만 */
+.price-val {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 1px 5px;
+  min-width: 0;
+  text-align: right;
+}
+.price-vat {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--ink-3);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.product-price.has-price {
+  background: #eaf5ff;
+  border: 1px solid #cfe2f2;
+}
+.product-price.has-price strong {
+  font-size: 0.9rem;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+.product-detail-price .price-val {
+  flex: 1;
+}
+.product-detail-price.has-price strong {
+  font-size: 1.12rem;
+}
+.product-detail-price .price-vat {
+  font-size: 0.76rem;
+}
+.cart-item-price {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.cart-item-price.has-price strong {
+  color: var(--blue-dark);
+  font-size: 0.92rem;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+.cart-item-price .price-vat {
+  margin-left: 3px;
+}
+.cart-order-total {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid #cfe2f2;
+  border-radius: 4px;
+  background: #eaf5ff;
+  color: var(--blue-dark);
+  font-size: 0.86rem;
+  font-weight: 800;
+  line-height: 1.45;
+}
+.product-price > span:first-child {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.product-price .price-val {
+  flex: 1 1 auto;
+  min-width: 0;
+}
