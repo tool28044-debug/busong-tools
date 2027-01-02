@@ -88,6 +88,27 @@
     productByCode[p.code] = p;
   });
 
+  /* ---------- (주)프로테크산업 공식 제원 데이터 (assets/data/protech-specs.js) ---------- */
+  var SPECS = window.PROTECH_SPECS || null;
+  var specById = {};
+  if (SPECS && SPECS.products) {
+    SPECS.products.forEach(function (sp) { specById[sp.id] = sp; });
+  }
+  function specInfoFor(code) {
+    if (!SPECS || !SPECS.shopMatch) return null;
+    var m = SPECS.shopMatch[code];
+    if (!m || !specById[m.id]) return null;
+    return { match: m, product: specById[m.id] };
+  }
+  function specFlagHtml(code) {
+    var info = specInfoFor(code);
+    if (!info) return "";
+    if (info.match.type === "series") {
+      return ' <span class="product-spec-badge is-series" title="같은 계열의 공식 제원표를 참고로 보여드립니다">공식 계열 제원</span>';
+    }
+    return ' <span class="product-spec-badge" title="(주)프로테크산업 공식 홈페이지 제원 연결">공식 제원</span>';
+  }
+
   /* ---------- 하위 분류(중분류) 목록 — 상품 데이터의 sub 값으로 자동 구성 ---------- */
   var subsByCat = {};
   DATA.categories.forEach(function (c) {
@@ -323,6 +344,138 @@
     if (cartDrawer && cartDrawer.open) cartDrawer.close();
   }
 
+  /* ---------- 상품 상세 팝업: 프로테크 공식 제원 블록 ---------- */
+  var pdSpecEl = document.getElementById("pd-spec");
+
+  function specTableHtml(sp, hlModel) {
+    if (!sp.rows || !sp.rows.length) return "";
+    var leaf = 0;
+    sp.models.forEach(function (m) { leaf += m.s > 0 ? m.s : 1; });
+    var sub = sp.subcols && sp.subcols.length ? sp.subcols : null;
+    var hlStart = -1, hlEnd = -1, c0 = 0;
+    sp.models.forEach(function (m) {
+      var w = sub ? sub.length : (m.s > 0 ? m.s : 1);
+      if (hlModel && m.n === hlModel) { hlStart = c0; hlEnd = c0 + w; }
+      c0 += w;
+    });
+    function hlClass(a, b) {
+      return hlStart >= 0 && a < hlEnd && b > hlStart ? " is-hl" : "";
+    }
+    var thead = "";
+    if (sub) {
+      thead += '<tr><th scope="col" rowspan="2" class="pm-col-label">항목</th><th scope="col" rowspan="2" class="pm-col-unit">단위</th>';
+      var cm = 0;
+      sp.models.forEach(function (m) {
+        thead += '<th scope="col" colspan="' + sub.length + '" class="pm-mcol' + hlClass(cm, cm + sub.length) + '">' + esc(m.n) + "</th>";
+        cm += sub.length;
+      });
+      thead += "</tr><tr>";
+      var ci = 0;
+      sp.models.forEach(function (m) {
+        sub.forEach(function (sc) {
+          thead += '<th scope="col" class="pm-subcol' + hlClass(ci, ci + 1) + '">' + esc(sc) + "</th>";
+          ci += 1;
+        });
+      });
+      thead += "</tr>";
+    } else {
+      thead += '<tr><th scope="col" class="pm-col-label">항목</th><th scope="col" class="pm-col-unit">단위</th>';
+      var cc = 0;
+      sp.models.forEach(function (m) {
+        var w = m.s > 0 ? m.s : 1;
+        thead += '<th scope="col" colspan="' + w + '" class="pm-mcol' + hlClass(cc, cc + w) + '">' + esc(m.n) + "</th>";
+        cc += w;
+      });
+      thead += "</tr>";
+    }
+    var tbody = "";
+    sp.rows.forEach(function (row) {
+      if (row.sec) {
+        tbody += '<tr class="pm-sec"><th colspan="' + (leaf + 2) + '" scope="colgroup">' + esc(row.sec) + "</th></tr>";
+        return;
+      }
+      var label = esc(row.l || "");
+      if (row.k) label += ' <em>' + esc(row.k) + "</em>";
+      var tr = '<tr><th scope="row"><span class="pm-row-label">' + label + "</span>";
+      if (row.e) tr += '<span class="pm-row-en">' + esc(row.e) + "</span>";
+      tr += '</th><td class="pm-unit">' + esc(row.u || "-") + "</td>";
+      var v = (row.v || []).slice();
+      if (v.length === 1 && leaf > 1) {
+        var fill = [];
+        for (var fi = 0; fi < leaf; fi++) fill.push(v[0]);
+        v = fill;
+      }
+      var idx = 0;
+      while (idx < leaf) {
+        var val = v[idx] == null ? "" : v[idx];
+        var j = idx + 1;
+        while (j < leaf && (v[j] == null ? "" : v[j]) === val) j++;
+        var span = j - idx;
+        tr += '<td class="pm-val' + hlClass(idx, j) + '"' + (span > 1 ? ' colspan="' + span + '"' : "") + ">" + (val === "" ? "–" : esc(val)) + "</td>";
+        idx = j;
+      }
+      tr += "</tr>";
+      tbody += tr;
+    });
+    var multi = leaf > 1 ? " is-multi" : "";
+    return (
+      '<div class="pm-table-wrap" role="region" aria-label="' + esc(sp.name) + ' 표준사양표"' + (leaf > 1 ? ' tabindex="0"' : "") + ">" +
+      '<table class="spec-table pm-table' + multi + '"><caption class="sr-only">' + esc(sp.name) + " 표준사양</caption><thead>" + thead + "</thead><tbody>" + tbody + "</tbody></table></div>"
+    );
+  }
+
+  function renderProductSpec(p) {
+    if (!pdSpecEl) return;
+    var info = specInfoFor(p.code);
+    if (!info) {
+      pdSpecEl.hidden = true;
+      pdSpecEl.innerHTML = "";
+      return;
+    }
+    var sp = info.product;
+    var m = info.match;
+    var isSeries = m.type === "series";
+    var badge = isSeries ? "공식 계열 제원" : "공식 제원";
+    var html = "";
+    html += '<div class="pd-spec-head">';
+    html += '<span class="pd-spec-badge' + (isSeries ? " is-series" : "") + '">' + badge + "</span>";
+    html += '<h3 class="pd-spec-title">(주)프로테크산업 공식 자료 — ' + esc(sp.title || sp.name) + "</h3>";
+    html += '<p class="pd-spec-cat">' + esc(sp.catName || "") + (sp.lead ? " · " + esc(sp.lead) : "") + "</p>";
+    html += "</div>";
+    if (isSeries) {
+      html += '<p class="pd-spec-banner">쇼핑몰에 등록된 모델명과 공식 홈페이지의 모델명이 달라, <strong>같은 계열의 공식 제원표</strong>를 참고로 보여드립니다. 정확한 모델·가격·재고는 전화(063-831-1522)로 확인해 주세요.</p>';
+    } else if (m.type === "variant" && m.note) {
+      html += '<p class="pd-spec-banner">' + esc(m.note) + "</p>";
+    }
+    if (m.type !== "series" && m.model && sp.models.length > 1) {
+      html += '<p class="pd-spec-hl-note"><span class="pd-hl-chip">' + esc(m.model) + "</span> 칸을 강조해 표시했습니다.</p>";
+    }
+    if (sp.features && sp.features.length) {
+      html += '<h4 class="pd-spec-subtitle">공식 제품 특징</h4><ul class="pd-spec-features">';
+      sp.features.forEach(function (f) { html += "<li>" + esc(f) + "</li>"; });
+      html += "</ul>";
+    }
+    var table = specTableHtml(sp, m.type === "series" ? null : m.model);
+    if (table) {
+      html += '<h4 class="pd-spec-subtitle">공식 표준사양 (제원)</h4>' + table;
+    } else {
+      html += '<p class="pd-spec-banner">공식 페이지에 별도의 표준사양표가 없습니다. 자세한 제원은 전화(063-831-1522)로 문의해 주세요.</p>';
+    }
+    if (sp.acc && sp.acc.length) {
+      html += '<h4 class="pd-spec-subtitle">' + esc(sp.accTitle || "표준부속품") + '</h4><ul class="pd-spec-acc">';
+      sp.acc.forEach(function (a) { html += "<li>" + esc(a) + "</li>"; });
+      html += "</ul>";
+    }
+    if (sp.notes && sp.notes.length) {
+      html += '<ul class="pd-spec-notes">';
+      sp.notes.forEach(function (n) { html += "<li>" + esc(n) + "</li>"; });
+      html += "</ul>";
+    }
+    html += '<p class="pd-spec-source">출처: <a href="' + esc(sp.url) + '" target="_blank" rel="noopener">(주)프로테크산업 공식 제품 페이지</a> <span class="sr-only">(새 창 열림)</span> · 공식 홈페이지 표기 그대로</p>';
+    pdSpecEl.innerHTML = html;
+    pdSpecEl.hidden = false;
+  }
+
   function openProduct(code) {
     var p = productByCode[code];
     if (!p || !productModal) return;
@@ -342,6 +495,7 @@
       var smsText = "[부송종합공구 문의] " + p.name + " [" + p.code + "] 1개\n가격과 재고를 확인해 주세요.";
       pdSms.href = "sms:" + PHONE_MOBILE + "?body=" + encodeURIComponent(smsText);
     }
+    renderProductSpec(p);
     syncModalAddButton();
     if (!productModal.open) {
       productModal.showModal();
@@ -631,7 +785,7 @@
       '<button type="button" class="product-thumb" data-open-code="' + esc(p.code) + '" aria-label="' + esc(p.name) + ' 상세 보기">' + thumb + '</button>' +
       '<div class="product-body">' +
         '<p class="product-cat">' + esc(catName) + (p.sub ? ' · ' + esc(p.sub) : '') + '</p>' +
-        '<p class="product-brand">' + esc(p.brand || '브랜드 미표기') + '</p>' +
+        '<p class="product-brand">' + esc(p.brand || '브랜드 미표기') + specFlagHtml(p.code) + '</p>' +
         '<h3 class="product-name"><button type="button" class="product-name-btn" data-open-code="' + esc(p.code) + '">' + esc(p.name) + '</button></h3>' +
         '<p class="product-code">상품코드 <strong>' + esc(p.code) + '</strong></p>' +
         '<p class="product-price"><span>가격</span><strong>전화·문자 문의</strong></p>' +
