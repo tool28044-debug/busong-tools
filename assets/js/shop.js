@@ -91,11 +91,14 @@
   /* ---------- 공식 제원 데이터 ----------
      - (주)프로테크산업: assets/data/protech-specs.js (window.PROTECH_SPECS)
      - 코리아나용접기: assets/data/koreana-specs.js (window.KOREANA_SPECS)
-     어느 쪽이든 공식 제원이 연결된 상품은 '공식 제원' 배지가 붙고, 상세 팝업에 특징·표준사양표·공식 출처가 표시된다. */
+     - 아세아웰딩(주): assets/data/asea-specs.js (window.ASEA_SPECS)
+     어느 쪽이든 공식 제원이 연결된 상품은 '공식 제원' 배지가 붙고, 상세 팝업에 특징·표준사양표·공식 출처가 표시된다.
+     쇼핑몰 모델명과 공식 모델명이 달라 같은 계열 제원표를 참고로 보여주는 상품은 '공식 계열 제원' 배지가 붙는다. */
   var SPEC_DATASETS = [];
   [
     [window.PROTECH_SPECS || null, "protech"],
-    [window.KOREANA_SPECS || null, "koreana"]
+    [window.KOREANA_SPECS || null, "koreana"],
+    [window.ASEA_SPECS || null, "asea"]
   ].forEach(function (pair) {
     var d = pair[0];
     if (!d || !Array.isArray(d.products)) return;
@@ -470,6 +473,7 @@
     html += "</div>";
     if (isSeries) {
       html += '<p class="pd-spec-banner">쇼핑몰에 등록된 모델명과 공식 홈페이지의 모델명이 달라, <strong>같은 계열의 공식 제원표</strong>를 참고로 보여드립니다. 정확한 모델·가격·재고는 전화(063-831-1522)로 확인해 주세요.</p>';
+      if (m.note) html += '<p class="pd-spec-banner is-note">' + esc(m.note) + "</p>";
     } else if (m.type === "variant" && m.note) {
       html += '<p class="pd-spec-banner">' + esc(m.note) + "</p>";
     }

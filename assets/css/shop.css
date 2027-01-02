@@ -1859,6 +1859,11 @@
   line-height: 1.5;
   color: #3d2d78;
 }
+.pd-spec-banner.is-note {
+  background: #faf8ff;
+  border-color: #e7e0fc;
+  color: #4a3a86;
+}
 .pd-spec-hl-note {
   margin-top: 8px;
   font-size: 0.82rem;

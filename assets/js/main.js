@@ -811,4 +811,193 @@
     renderKTabs();
     renderKGrid();
   }
+
+  /* ---------- 11. 아세아용접기 공식 제원 팝업 + 라인업 ---------- */
+  /* 데이터: assets/data/asea-specs.js (window.ASEA_SPECS)
+     아세아웰딩(주) 공식 홈페이지(aseawelding.co.kr) 제품소개 중 부송종합공구 취급 13개 모델을 2027-01-02 수집한 값. 값은 공식 표기 그대로. */
+  var ASPEC = window.ASEA_SPECS || null;
+  var A_BY_ID = {};
+  var A_CATS = {};
+  if (ASPEC && ASPEC.products) {
+    ASPEC.products.forEach(function (p) { A_BY_ID[p.id] = p; });
+    (ASPEC.categories || []).forEach(function (c) { A_CATS[c.id] = c; });
+  }
+  var aModal = document.getElementById("asea-modal");
+  var aTitle = document.getElementById("asea-modal-title");
+  var aBody = document.getElementById("asea-modal-body");
+  var aClose = document.getElementById("asea-modal-close");
+  var aReturnFocus = null;
+
+  function aseaSourceHtml(p) {
+    var meta = (ASPEC && ASPEC.meta) || {};
+    var maker = meta.maker || "아세아웰딩(주)";
+    var siteLabel = meta.siteLabel || "www.aseawelding.co.kr";
+    if (document.documentElement.hasAttribute("data-wide")) {
+      // 미니앱: 외부 주소 대신 출처 텍스트로 표기
+      return "출처: " + protechEsc(maker) + " 공식 사양 (" + protechEsc(siteLabel) + ")";
+    }
+    return '출처: <a href="' + protechEsc(p.url) + '" target="_blank" rel="noopener">' + protechEsc(maker) + ' 공식 제품 페이지</a> <span class="sr-only">(새 창 열림)</span>';
+  }
+
+  function renderAsea(p) {
+    if (!aBody || !p) return;
+    var meta = (ASPEC && ASPEC.meta) || {};
+    var catName = p.catName || (A_CATS[p.cat] || {}).name || "";
+    var top =
+      '<div class="pm-top">' +
+      '<figure class="pm-media">' +
+      '<img src="' + protechEsc(p.img.src) + '" width="' + p.img.w + '" height="' + p.img.h + '" alt="' + protechEsc(p.alt || ("아세아웰딩(주) " + p.name + " 공식 제품 사진")) + '" decoding="async" />' +
+      "<figcaption>" + protechEsc(meta.photoCredit || "아세아웰딩(주) 공식 제품 사진") + "</figcaption>" +
+      "</figure>" +
+      '<div class="pm-info">' +
+      '<p class="pm-cat">' + protechEsc(catName) + (p.subtitle ? " · " + protechEsc(p.subtitle) : "") + "</p>" +
+      (p.lead ? '<p class="pm-lead">' + protechEsc(p.lead) + "</p>" : "") +
+      (p.desc && p.desc !== p.lead ? '<p class="pm-desc">' + protechEsc(p.desc) + "</p>" : "") +
+      '<p class="welder-price pm-price"><span class="welder-price-label">가격</span><strong>전화 문의 <a href="tel:0638311522">063-831-1522</a></strong></p>' +
+      '<a class="btn btn-primary pm-call" href="tel:0638311522"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span>전화 문의하기 · 063-831-1522</span></a>' +
+      "</div>" +
+      "</div>";
+
+    var table = protechTableHtml(p, null);
+    var tableBlock = "";
+    if (table) {
+      tableBlock =
+        '<section class="pm-block" aria-label="표준사양"><h3 class="pm-section-title">표준사양 (제원)</h3>' + table + "</section>";
+    } else {
+      tableBlock =
+        '<section class="pm-block" aria-label="표준사양"><h3 class="pm-section-title">표준사양 (제원)</h3><p class="pm-nospec">공식 페이지에 별도의 표준사양표가 없습니다. 자세한 제원은 전화(063-831-1522)로 문의해 주세요.</p></section>';
+    }
+
+    aTitle.textContent = p.title || p.name;
+    aBody.innerHTML =
+      top +
+      protechFeaturesHtml(p) +
+      tableBlock +
+      protechAccHtml(p) +
+      protechNotesHtml(p) +
+      '<p class="spec-source pm-source">' + aseaSourceHtml(p) + "</p>";
+    aBody.scrollTop = 0;
+  }
+
+  function openAseaById(id, trigger) {
+    var p = A_BY_ID[id];
+    if (!p || !aModal) return;
+    aReturnFocus = trigger || null;
+    renderAsea(p);
+    if (typeof aModal.showModal === "function") {
+      if (!aModal.open) aModal.showModal();
+    } else {
+      aModal.setAttribute("open", "");
+    }
+    document.documentElement.classList.add("modal-open");
+    if (aClose) aClose.focus();
+  }
+
+  function closeAsea() {
+    if (!aModal) return;
+    if (typeof aModal.close === "function") {
+      if (aModal.open) aModal.close();
+    } else {
+      aModal.removeAttribute("open");
+      document.documentElement.classList.remove("modal-open");
+    }
+  }
+
+  if (aModal) {
+    if (aClose) aClose.addEventListener("click", closeAsea);
+    aModal.addEventListener("click", function (e) {
+      if (e.target === aModal) closeAsea();
+    });
+    aModal.addEventListener("cancel", function (e) {
+      e.preventDefault();
+      closeAsea();
+    });
+    aModal.addEventListener("close", function () {
+      document.documentElement.classList.remove("modal-open");
+      if (aReturnFocus) {
+        aReturnFocus.focus();
+        aReturnFocus = null;
+      }
+    });
+  }
+
+  /* ---------- 12. 아세아용접기 공식 제원 라인업 (탭 + 제품 카드) ---------- */
+  var aLineupEl = document.getElementById("asea-lineup");
+  if (aLineupEl && ASPEC && ASPEC.products && ASPEC.products.length) {
+    var alTabs = document.getElementById("asea-tabs");
+    var alGrid = document.getElementById("asea-grid");
+    var alStatus = document.getElementById("asea-status");
+    var alNote = document.getElementById("asea-count");
+    var alState = { cat: "all" };
+
+    if (alNote) {
+      var am = ASPEC.meta || {};
+      alNote.textContent = "아세아웰딩(주) 공식 홈페이지 " + (am.totalProducts || ASPEC.products.length) + "개 제품 페이지 (2027-01-02 조회)";
+    }
+
+    var renderATabs = function () {
+      if (!alTabs) return;
+      var counts = { all: ASPEC.products.length };
+      ASPEC.products.forEach(function (p) { counts[p.cat] = (counts[p.cat] || 0) + 1; });
+      var html = '<button type="button" class="filter' + (alState.cat === "all" ? " is-active" : "") + '" data-ac-cat="all" aria-pressed="' + (alState.cat === "all") + '">전체 <span class="filter-count">' + counts.all + "</span></button>";
+      (ASPEC.categories || []).forEach(function (c) {
+        if (!counts[c.id]) return;
+        var active = alState.cat === c.id;
+        html += '<button type="button" class="filter' + (active ? " is-active" : "") + '" data-ac-cat="' + protechEsc(c.id) + '" aria-pressed="' + active + '">' + protechEsc(c.tab || c.name) + ' <span class="filter-count">' + counts[c.id] + "</span></button>";
+      });
+      alTabs.innerHTML = html;
+    };
+
+    var renderAGrid = function () {
+      if (!alGrid) return;
+      var list = ASPEC.products.filter(function (p) { return alState.cat === "all" || p.cat === alState.cat; });
+      alGrid.innerHTML = list.map(function (p) {
+        var catName = p.catName || (A_CATS[p.cat] || {}).name || "";
+        var models = p.models.map(function (m) { return m.n; }).join(" · ");
+        var modelLine = "";
+        if (p.models.length > 1) modelLine = models;
+        else if (models && models !== p.name) modelLine = "사양표 모델명 " + models;
+        return (
+          '<button type="button" class="pc-card" data-asea-id="' + protechEsc(p.id) + '" aria-haspopup="dialog" aria-controls="asea-modal">' +
+          '<span class="pc-thumb"><img src="' + protechEsc(p.img.src) + '" width="' + p.img.w + '" height="' + p.img.h + '" alt="' + protechEsc(p.alt || ("아세아웰딩(주) " + p.name + " 공식 제품 사진")) + '" loading="lazy" decoding="async" /></span>' +
+          '<span class="pc-body">' +
+          '<span class="pc-cat">' + protechEsc(catName) + "</span>" +
+          '<strong class="pc-name">' + protechEsc(p.name) + "</strong>" +
+          (modelLine ? '<span class="pc-models">' + protechEsc(modelLine) + "</span>" : "") +
+          (p.lead ? '<span class="pc-lead">' + protechEsc(p.lead) + "</span>" : "") +
+          '<span class="pc-more">공식 제원 보기' + (p.rows && p.rows.length ? " · " + (p.rows.filter(function (r) { return r.l; }).length) + "개 항목" : " · 사양표 없음") + "</span>" +
+          "</span></button>"
+        );
+      }).join("");
+      if (alStatus) {
+        var activeCat = alState.cat === "all" ? "" : ((A_CATS[alState.cat] || {}).name || "");
+        alStatus.textContent = (activeCat ? activeCat + " · " : "") + list.length + "개 제품 페이지를 보고 있습니다.";
+      }
+      var btns = alTabs ? alTabs.querySelectorAll("[data-ac-cat]") : [];
+      for (var i = 0; i < btns.length; i++) {
+        var on = btns[i].getAttribute("data-ac-cat") === alState.cat;
+        btns[i].classList.toggle("is-active", on);
+        btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+      }
+    };
+
+    if (alTabs) {
+      alTabs.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-ac-cat]");
+        if (!b) return;
+        alState.cat = b.getAttribute("data-ac-cat") || "all";
+        renderATabs();
+        renderAGrid();
+      });
+    }
+    if (alGrid) {
+      alGrid.addEventListener("click", function (e) {
+        var card = e.target.closest("[data-asea-id]");
+        if (!card) return;
+        openAseaById(card.getAttribute("data-asea-id"), card);
+      });
+    }
+    renderATabs();
+    renderAGrid();
+  }
 })();
